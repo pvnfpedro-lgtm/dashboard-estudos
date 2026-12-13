@@ -4,19 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#191918">
 <title>Painel de Estudos</title>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <style>
 :root {
-  --color-bg: #f7f6f2; --color-fg: #1b1b1a; --color-fg-muted: #6b6a66; --color-border-line: #d9d7d0;
-  --cds-text-secondary: #6b6a66; --cds-surface-popover: #ffffff; --cds-chart-muted: #d9d7d0;
+  color-scheme: dark;
+  --color-bg: #191918; --color-fg: #eeede8; --color-fg-muted: #9c9a93; --color-border-line: #3a3936;
+  --cds-text-secondary: #9c9a93; --cds-surface-popover: #262624; --cds-chart-muted: #3a3936;
   --cds-font-size-caption: 0.8125rem; --cds-font-size-body: 0.9375rem;
   --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px;
   --cds-pad-xs: 6px; --cds-pad-sm: 10px; --cds-pad-md: 16px;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --color-bg: #191918; --color-fg: #eeede8; --color-fg-muted: #9c9a93; --color-border-line: #3a3936;
-    --cds-text-secondary: #9c9a93; --cds-surface-popover: #262624; --cds-chart-muted: #3a3936; }
 }
 html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 body { padding: clamp(1rem, 4vw, 3rem); }
