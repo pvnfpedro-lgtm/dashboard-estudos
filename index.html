@@ -4,191 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0c0d09">
 <title>Painel de Estudos</title>
+<link rel="preload" href="inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <style>
 :root {
   color-scheme: dark;
-  --color-bg: #000000; --color-fg: #eeede8; --color-fg-muted: #9c9a93; --color-border-line: #2e2e2e;
-  --cds-text-secondary: #9c9a93; --cds-surface-popover: #141414; --cds-chart-muted: #333333;
-  --cds-font-size-caption: 0.8125rem; --cds-font-size-body: 0.9375rem;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cds-font-size-caption: 0.8125rem; --cds-font-size-body: 0.9375rem; --cds-font-size-heading: 1.375rem;
+  --cds-font-weight-medium: 600;
   --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px;
-  --cds-pad-xs: 6px; --cds-pad-sm: 10px; --cds-pad-md: 16px;
+  --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px;
+  --cds-shadow-popover: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
-html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
-body { padding: clamp(1rem, 4vw, 3rem); }
+html, body { margin: 0; background: #0c0d09; }
+body { padding: clamp(12px, 3vw, 32px); }
+.pd { max-width: 1280px; margin: 0 auto; }
 .dash-skeleton { opacity: 0.3; }
-.pe { container-type: inline-size; --sw-font: "Helvetica Neue", Helvetica, Arial, sans-serif; --sw-col: clamp(1rem, 3cqi, 2.5rem);
-  font-family: var(--sw-font); color: var(--color-fg); display: grid; gap: clamp(2.5rem, 7cqi, 4.5rem); max-width: 1200px; margin: 0 auto; }
-.pe table, .pe td, .pe th, .pe .bar, .pe .tip { border-radius: 0; }
-.pe code { font-family: inherit; font-weight: 700; }
-.pe .sw-title { font-size: clamp(2.75rem, 12cqi, 8rem); margin: 0; color: var(--pe-acc, var(--color-fg)); font-weight: 800; line-height: 0.88; letter-spacing: -0.05em; }
-.pe .sw-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); column-gap: var(--sw-col); }
-.pe .sw-meta { font-size: var(--cds-font-size-caption); line-height: 1.35; }
-.pe .sw-meta b { display: block; font-weight: 700; }
-.pe .lead { font-size: clamp(1.25rem, 2.8cqi, 1.9rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; margin: 0; max-width: 32ch; }
-.pe .lead b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.pe .sw-row { border-top: 2px solid var(--color-fg); padding-top: var(--cds-pad-md); }
-.pe .sw-label { margin-bottom: var(--cds-gap-md); }
-.pe .sw-num { display: block; font-size: var(--cds-font-size-caption); font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: var(--cds-gap-xs); }
-.pe h2 { text-transform: uppercase; font-size: var(--cds-font-size-body); font-weight: 700; letter-spacing: 0.06em; line-height: 1.1; margin: 0; }
-.pe .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.4; margin: var(--cds-gap-sm) 0 0; max-width: 34ch; }
-.pe .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 2px; }
-.pe .tile { min-width: 0; border: 0; background: color-mix(in srgb, var(--color-fg) 7%, transparent); padding: var(--cds-pad-md); }
-.pe .tile .lab { font-size: var(--cds-font-size-caption); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.pe .tile .big { font-size: clamp(2.25rem, 6cqi, 4rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: var(--cds-gap-sm) 0 var(--cds-gap-xs); }
-.pe .tile .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.pe .chart { position: relative; min-height: 240px; }
-.pe .chart.curto { min-height: 80px; }
-.pe .sw-h3 { font-size: var(--cds-font-size-caption); font-weight: 700; margin: var(--cds-gap-lg) 0 var(--cds-gap-sm); padding-top: var(--cds-pad-sm); border-top: 1px solid var(--color-border-line); text-transform: uppercase; letter-spacing: 0.06em; }
-.pe .chart svg { display: block; width: 100%; }
-.pe .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--sw-font); }
-.pe .chart .val { fill: var(--color-fg); font-weight: 700; }
-.pe .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--color-fg); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
-.pe .tip div:first-child { font-weight: 700; }
-.pe .tip .t2 { color: var(--cds-text-secondary); }
-.pe .tw { overflow-x: auto; }
-.pe table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
-.pe th, .pe td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm) var(--cds-pad-xs) 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
-.pe th { font-weight: 700; border-bottom: 1px solid var(--color-fg); }
-.pe td.n, .pe th.n { text-align: right; }
-.pe .barcell { display: flex; align-items: center; gap: var(--cds-gap-xs); min-width: 120px; font-weight: 700; }
-.pe .bar { height: 10px; }
-.pe .pill { white-space: nowrap; }
-.pe .pill .sq { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; background: var(--cds-chart-muted); }
-.pe td.trunc { max-width: 0; width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pe td.trunc.t2 { width: 28%; }
-.pe .pill.sem { color: var(--color-fg-muted); }
-.pe .msg { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.pe .lvl1 td:nth-child(2) { padding-left: 1.2em; color: var(--color-fg-muted); }
-.pe details { margin-top: var(--cds-gap-md); }
-.pe details summary { cursor: pointer; font-size: var(--cds-font-size-caption); font-weight: 700; }
-.pe .sw-foot { border-top: 1px solid var(--color-fg); padding-top: var(--cds-pad-sm); }
-@container (max-width: 640px) { .pe .sw-grid { grid-template-columns: minmax(0, 1fr); row-gap: var(--cds-gap-md); } .pe .sw-label { margin-bottom: 0; } }
-.pe .proximo { margin-top: var(--cds-gap-lg); padding-top: var(--cds-pad-sm); border-top: 1px solid var(--color-border-line); font-size: var(--cds-font-size-body); }
-.pe .proximo .lab { display: block; font-size: var(--cds-font-size-caption); font-weight: 700; margin-bottom: var(--cds-gap-xs); }
-.pe .prox-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--cds-gap-xs); }
-.pe .anel { width: 112px; margin: var(--cds-gap-sm) 0 var(--cds-gap-xs); }
-.pe .anel svg { display: block; width: 100%; height: auto; }
-.pe .anel text { font-family: var(--sw-font); font-variant-numeric: tabular-nums; }
-.pe .comp-leg { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-lg); margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
-.pe .comp-leg b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.pe .comp-leg .zero { color: var(--color-fg-muted); }
-.pe .sw-num, .pe .lead b, .pe .proximo b, .pe .sw-meta b { color: var(--pe-acc, currentColor); }
-.pe .erro { color: var(--pe-acc); font-weight: 700; }
 </style>
 </head>
 <body>
-<div class="pe">
-  <header id="topo">
-    <h1 class="sw-title">Painel de<br>Estudos</h1>
-    <div class="sw-grid" style="margin-top: clamp(1.5rem, 4cqi, 3rem);">
-      <div class="sw-meta"><b>Dados extraídos em</b><span data-draw="gerado">—</span><br><br><b>Metas</b><span data-draw="meta-h">—</span> por semana · <span data-draw="meta">—</span> de acerto</div>
-      <p class="lead">Esta semana: <b data-draw="s-horas">—</b> de estudo, <b data-draw="s-q">—</b> questões e <b data-draw="s-pct">—</b> de acerto. Para hoje, <b data-draw="k-hoje">—</b> notas na fila de revisão.</p>
-    </div>
-    <p class="erro" id="erro" hidden>Não foi possível carregar os dados do painel.</p>
-  </header>
-
-  <section class="sw-row sw-grid" id="hoje">
-    <div class="sw-label"><span class="sw-num">01</span><h2>Hoje</h2><p class="sub">A fila separa as notas vencidas (já revisadas e com o prazo passado) das que nunca foram revisadas. Vencidas e especiais (★) vêm primeiro; depois, as nunca revisadas mais antigas. Limite de <span data-draw="limite">—</span> por dia.</p></div>
-    <div>
-      <div class="tiles">
-        <div class="tile"><div class="lab">Na fila de hoje</div><div class="big" data-draw="t-hoje">—</div><div class="note">notas para revisar</div></div>
-        <div class="tile"><div class="lab">Vencidas</div><div class="big" data-draw="t-venc">—</div><div class="note">já revisadas, prazo passou</div></div>
-        <div class="tile"><div class="lab">Nunca revisadas</div><div class="big" data-draw="t-nunca">—</div><div class="note">cerca de <span data-draw="t-dias">—</span> dias para zerar no ritmo de <span data-draw="limite">—</span> por dia</div></div>
-      </div>
-      <h3 class="sw-h3">Fila de revisão</h3>
-      <div class="tw"><table>
-        <thead><tr><th>Nota</th><th>Tema</th><th>Situação</th><th class="n">Desde</th><th>★</th></tr></thead>
-        <tbody data-draw="fila"></tbody>
-      </table></div>
-      <div class="proximo"><span class="lab">Próximos tópicos do edital</span><ol class="prox-lista" data-draw="proximos"></ol></div>
-      <p class="sub" style="max-width: 70ch;">Os primeiros itens principais ainda sem nenhuma nota, na ordem do Guia de MOCS, a partir do primeiro item já estudado.</p>
-    </div>
-  </section>
-
-  <section class="sw-row sw-grid" id="semana">
-    <div class="sw-label"><span class="sw-num">02</span><h2>Semana</h2><p class="sub">De segunda-feira até hoje. Horas: total <code>Estudo</code> das daily notes mais a aba Horas da planilha. Questões: as registradas com placar, os simulados resolvidos e a aba Questões da planilha. Abaixo da meta, o número fica em destaque.</p></div>
-    <div>
-      <div class="tiles">
-        <div class="tile"><div class="lab">Horas</div><div class="anel" data-draw="anel-horas"></div><div class="note">da meta semanal</div></div>
-        <div class="tile"><div class="lab">Questões</div><div class="big" data-draw="w-q">—</div><div class="note"><span data-draw="w-ac">—</span> certas</div></div>
-        <div class="tile"><div class="lab">Acerto</div><div class="big" data-draw="w-pct">—</div><div class="note">meta de <span data-draw="meta">—</span></div></div>
-        <div class="tile"><div class="lab">Acerto em 30 dias</div><div class="big" data-draw="d-pct30">—</div><div class="note"><span data-draw="d-q30">—</span> questões no período</div></div>
-      </div>
-      <h3 class="sw-h3">Horas por semana — últimas 12 semanas</h3>
-      <div class="chart" data-draw="horas-semana"></div>
-      <h3 class="sw-h3">Acerto por semana — últimas 12 semanas</h3>
-      <div class="chart" data-draw="acerto-semana"></div>
-    </div>
-  </section>
-
-  <section class="sw-row sw-grid" id="pontos-fracos">
-    <div class="sw-label"><span class="sw-num">03</span><h2>Pontos fracos</h2><p class="sub">Onde errar mais e onde ainda há dúvida anotada. Tema abaixo da meta de acerto fica em destaque.</p></div>
-    <div>
-      <div class="tiles">
-        <div class="tile"><div class="lab">Acerto geral</div><div class="big" data-draw="d-pct">—</div><div class="note"><span data-draw="d-ac">—</span> de <span data-draw="d-q">—</span> questões</div></div>
-        <div class="tile"><div class="lab">Revisões “lembrei bem”</div><div class="big" data-draw="d-bem">—</div><div class="note">de <span data-draw="d-rev">—</span> revisões registradas</div></div>
-        <div class="tile"><div class="lab">Notas com lacunas</div><div class="big" data-draw="t-lac">—</div><div class="note">dúvidas e erros a resolver</div></div>
-      </div>
-      <h3 class="sw-h3">Acerto por tema</h3>
-      <div class="chart curto" data-draw="acerto-tema"></div>
-      <h3 class="sw-h3">Lacunas abertas por tema</h3>
-      <div class="tw"><table>
-        <thead><tr><th>Tema</th><th class="n">Notas com lacunas</th><th class="n">Itens</th></tr></thead>
-        <tbody data-draw="lacunas"></tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <section class="sw-row sw-grid" id="edital">
-    <div class="sw-label"><span class="sw-num">04</span><h2>Edital</h2><p class="sub">Itens do Guia de MOCS e quantas notas apontam para cada um pelo <code>moc-pai</code>, somando subitens. Mesma conta do <code>/cobertura-edital</code>.</p></div>
-    <div>
-      <div class="tiles">
-        <div class="tile"><div class="lab">Itens com nota</div><div class="big" data-draw="t-cob">—</div><div class="note">de <span data-draw="t-itens">—</span> itens (inclui subitens)</div></div>
-      </div>
-      <h3 class="sw-h3">Situação dos itens</h3>
-      <div class="chart curto" data-draw="edital-comp"></div>
-      <h3 class="sw-h3">Cobertura por item</h3>
-      <div class="tw"><table>
-        <thead><tr><th>Item</th><th>Título</th><th>Notas</th><th>Situação</th></tr></thead>
-        <tbody data-draw="edital"></tbody>
-      </table></div>
-      <details><summary>Mostrar também os subitens</summary>
-        <div class="tw"><table>
-          <thead><tr><th>Item</th><th>Título</th><th class="n">Notas</th><th>Situação</th></tr></thead>
-          <tbody data-draw="edital-todos"></tbody>
-        </table></div>
-      </details>
-    </div>
-  </section>
-
-  <section class="sw-row sw-grid" id="historico">
-    <div class="sw-label"><span class="sw-num">05</span><h2>Histórico</h2><p class="sub">O acumulado de questões, o tempo por disciplina e os simulados. Por disciplina: tempo das atividades registradas no vault, com a disciplina tirada das notas do mesmo tema, mais as horas da planilha pela coluna Disciplina.</p></div>
-    <div>
-      <div class="tiles">
-        <div class="tile"><div class="lab">Média semanal</div><div class="big" data-draw="h-media">—</div><div class="note">horas, nas 4 semanas anteriores</div></div>
-        <div class="tile"><div class="lab">Total em 12 semanas</div><div class="big" data-draw="h-total">—</div><div class="note">horas</div></div>
-      </div>
-      <h3 class="sw-h3">Questões resolvidas — acumulado</h3>
-      <div class="chart" data-draw="acumulado"></div>
-      <h3 class="sw-h3">Horas por disciplina — últimas 12 semanas</h3>
-      <div class="chart curto" data-draw="horas-disciplina"></div>
-      <h3 class="sw-h3">Simulados</h3>
-      <div class="tw"><table>
-        <thead><tr><th>Data</th><th>Tema</th><th class="n">Itens</th><th>Aproveitamento</th></tr></thead>
-        <tbody data-draw="simulados"></tbody>
-      </table></div>
-    </div>
-  </section>
-
-  <footer class="sw-foot sw-grid" id="fontes">
-    <div class="sw-meta"><b>Fontes</b></div>
-    <p class="sub" style="margin: 0; max-width: 70ch;">Notas de <code>A10 NOTAS</code>, daily notes de <code>C00 PESSOAL/Diário</code> (totais e tabela <code>## Estudo</code>), <code>Guia de MOCS</code> e simulados de <code>A30 SAÍDA</code>, extraídos do vault do Obsidian, mais as abas Horas, Questões e Metas da planilha Registro de estudo. Atualizado automaticamente a cada 4 horas; os números valem para a data da extração, no topo.</p>
-  </footer>
-</div>
-
 <script>
 // ---------------------------------------------------------------- mini-runtime: lê dados.json e oferece o mesmo "dash" da versão no Claude
 window.dash = (() => {
@@ -222,39 +58,232 @@ window.dash = (() => {
   return api;
 })();
 </script>
+<style>
+@font-face { font-family: "Inter Painel"; src: url("inter-latin.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+/* paleta: preto, branco, laranja e cinza quente (referência do Pedro) */
+.pd {
+  --pd-preto: #0c0d09; --pd-carvao: #161712; --pd-linha: #2a2b25; --pd-branco: #f7f7f7; --pd-laranja: #f07331; --pd-cinza: #7f7c75; --pd-cinza-escuro: #3a3934;
+  --color-fg: var(--pd-branco); --color-fg-muted: var(--pd-cinza); --color-panel: var(--pd-carvao); --color-border-line: var(--pd-linha); --color-warn: var(--pd-laranja);
+  --cds-text-secondary: var(--pd-cinza); --cds-chart-muted: var(--pd-cinza-escuro); --cds-chart-axis: var(--pd-linha); --cds-chart-reference: var(--pd-cinza);
+  --cds-surface-popover: var(--pd-carvao); --cds-border: var(--pd-linha); --cds-chart-status-critical: var(--pd-laranja);
+  background: var(--pd-preto); color: var(--pd-branco); 
+}
+.pd { display: grid; gap: var(--cds-gap-lg); font-family: "Inter Painel", var(--font-anthropic-sans), system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; }
+.pd .topo h1 { font-family: inherit; font-weight: 650; font-size: var(--cds-font-size-heading); letter-spacing: -0.015em; margin: 0; }
+.pd .resumo { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-body); line-height: 1.5; }
+.pd .resumo b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pd .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.pd .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.pd .kpi .lab { font-size: 0.75rem; font-weight: 500; color: var(--color-fg-muted); letter-spacing: 0.01em; }
+.pd .kpi .big { font-family: inherit; font-weight: 600; font-size: 2.25rem; letter-spacing: -0.025em; line-height: 1.1; margin: var(--cds-gap-sm) 0 var(--cds-gap-xs); white-space: nowrap; }
+.pd .kpi .big small { font-size: 0.95rem; font-weight: 500; letter-spacing: 0; color: var(--color-fg-muted); }
+.pd .card h2, .pd .chart text, .pd table, .pd .tip { font-family: inherit; }
+.pd .chart text { font-feature-settings: "tnum"; }
+.pd .kpi .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pd .barra { height: 4px; background: var(--cds-chart-muted); border-radius: 2px; margin-top: var(--cds-gap-sm); overflow: hidden; }
+.pd .barra > div { height: 100%; width: 0; }
+.pd .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--cds-gap-md); }
+.pd .card h2 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.pd .card .nota { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 2px 0 var(--cds-gap-md); }
+.pd .chart { position: relative; min-height: 180px; }
+.pd .chart.baixo { min-height: 60px; }
+.pd .chart:has(> p.msg) { min-height: 0; }
+.pd .card h3.sub-h { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 var(--cds-gap-sm); }
+.pd .grade { align-items: start; }
+.pd .chart svg { display: block; width: 100%; }
+.pd .chart text { fill: var(--cds-text-secondary); font-size: 11px; }
+.pd .chart text.val { fill: var(--color-fg); font-weight: 600; }
+.pd .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.pd .tip div:first-child { font-weight: var(--cds-font-weight-medium); }
+.pd .tip .t2 { color: var(--cds-text-secondary); }
+.pd .msg { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+.pd .tw { overflow-x: auto; }
+.pd table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+.pd th, .pd td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.pd th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.pd td.n, .pd th.n { text-align: right; }
+.pd td.trunc { max-width: 0; width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd tr.sub td:nth-child(2) { padding-left: 1.2em; color: var(--color-fg-muted); }
+.pd ol.prox { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--cds-font-size-body); }
+.pd ol.prox b { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); margin-right: 6px; }
+.pd details { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-md); }
+.pd details > summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.pd .det { display: grid; gap: var(--cds-gap-md); margin-top: var(--cds-gap-md); }
+.pd .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); margin-top: 8px; color: var(--color-fg-muted); }
+.pd .leg b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pd .aviso { margin: var(--cds-gap-sm) 0 0; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-warn); border-radius: var(--cds-radius); color: var(--color-fg); font-size: var(--cds-font-size-caption); }
+.pd .aviso:empty { display: none; }
+.pd .estoque { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pd .estoque b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.pd .sq { display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.4em; border-radius: 2px; }
+</style>
+
+<div class="pd">
+  <header class="topo" id="topo">
+    <h1>Painel de Estudos</h1>
+    <p class="resumo" data-read lang="pt-BR">Nesta semana: <b data-draw="r-horas" data-source="semana" data-field="horas" data-row="0">—</b> de <span data-draw="meta-h">—</span>, <b data-draw="r-q" data-source="semana" data-field="questoes" data-row="0">—</b> questões com <b data-draw="r-pct" data-source="semana" data-field="pct" data-row="0">—</b> de acerto e <b data-draw="r-fila" data-source="kpis" data-field="fila_hoje" data-row="0">—</b> revisões para hoje. Vault lido em <span data-draw="gerado">—</span>.</p>
+    <p class="aviso" data-draw="aviso-planilha"></p>
+  </header>
+
+  <section class="kpis" id="indicadores">
+    <div class="card kpi" id="kpi-horas" data-embeddable>
+      <div class="lab">Horas na semana</div>
+      <div class="big" data-draw="k-horas" data-source="semana" data-field="horas" data-row="0">—</div>
+      <div class="sub">meta de <span data-draw="meta-h">—</span></div>
+      <div class="barra"><div data-draw="b-horas"></div></div>
+    </div>
+    <div class="card kpi" id="kpi-questoes" data-embeddable>
+      <div class="lab">Questões na semana</div>
+      <div class="big" data-draw="k-q" data-source="semana" data-field="questoes" data-row="0">—</div>
+      <div class="sub"><span data-draw="k-ac" data-source="semana" data-field="acertos" data-row="0">—</span> certas</div>
+    </div>
+    <div class="card kpi" id="kpi-acerto" data-embeddable>
+      <div class="lab">Acerto na semana</div>
+      <div class="big" data-draw="k-pct" data-source="semana" data-field="pct" data-row="0">—</div>
+      <div class="sub">meta de <span data-draw="meta">—</span> · 30 dias: <span data-draw="k-pct30" data-source="desempenho" data-field="pct_30d" data-row="0">—</span></div>
+    </div>
+    <div class="card kpi" id="kpi-revisoes" data-embeddable>
+      <div class="lab">Revisões para hoje</div>
+      <div class="big" data-draw="k-fila" data-source="kpis" data-field="fila_hoje" data-row="0">—</div>
+      <div class="sub"><span data-draw="k-venc" data-source="kpis" data-field="vencidas" data-row="0">—</span> vencidas · <span data-draw="k-nunca" data-source="kpis" data-field="nunca" data-row="0">—</span> nunca revisadas</div>
+    </div>
+    <div class="card kpi" id="kpi-edital" data-embeddable>
+      <div class="lab">Itens do edital com nota</div>
+      <div class="big"><span data-draw="k-cob" data-source="kpis" data-field="itens_com_nota" data-row="0">—</span> <small>de <span data-draw="k-itens" data-source="kpis" data-field="itens_total" data-row="0">—</span></small></div>
+      <div class="sub"><span data-draw="k-cobpct" data-source="kpis" data-field="pct_cobertura" data-row="0">—</span> do edital</div>
+      <div class="barra"><div data-draw="b-cob"></div></div>
+    </div>
+    <div class="card kpi" id="kpi-simulados" data-embeddable>
+      <div class="lab">Simulados pendentes</div>
+      <div class="big" data-draw="k-simpend" data-source="sim_kpi" data-field="pendentes" data-row="0">—</div>
+      <div class="sub">de <span data-draw="k-simtot" data-source="sim_kpi" data-field="total" data-row="0">—</span> · <span data-draw="k-simres" data-source="sim_kpi" data-field="resolvidos" data-row="0">—</span> resolvidos</div>
+    </div>
+  </section>
+
+  <section class="grade" id="graficos">
+    <div class="card" id="card-horas" data-embeddable>
+      <h2>Horas por semana</h2>
+      <p class="nota">Últimas 12 semanas · tracejado = meta</p>
+      <div class="chart" data-draw="horas-semana" data-source="horas_semana"></div>
+    </div>
+    <div class="card" id="card-acerto" data-embeddable>
+      <h2>Acerto por semana</h2>
+      <p class="nota">Últimas 12 semanas · tracejado = meta</p>
+      <div class="chart" data-draw="acerto-semana" data-source="acerto_semana"></div>
+    </div>
+    <div class="card" id="card-assunto" data-embeddable>
+      <h2>Acerto por assunto do edital</h2>
+      <p class="nota">Questões do vault, simulados e planilha · piores primeiro</p>
+      <div class="chart baixo" data-draw="acerto-item" data-source="acerto_item"></div>
+    </div>
+    <div class="card" id="card-cobertura" data-embeddable>
+      <h2>Cobertura do edital</h2>
+      <p class="nota">Itens do Guia de MOCS (com subitens) pela situação das notas</p>
+      <div class="chart baixo" data-draw="cobertura" data-source="edital_situacao"></div>
+      <h3 class="sub-h">Próximos assuntos sem nota</h3>
+      <ol class="prox" data-draw="proximos" data-source="proximo"></ol>
+    </div>
+    <div class="card" id="card-agenda" data-embeddable>
+      <h2>Revisões agendadas nos próximos 7 dias</h2>
+      <p class="nota">Só notas já revisadas ao menos uma vez · hoje inclui as vencidas</p>
+      <div class="chart" data-draw="agenda" data-source="agenda7"></div>
+      <p class="estoque">Estoque de nunca revisadas: <b data-draw="e-nunca" data-source="kpis" data-field="nunca" data-row="0">—</b> notas, cerca de <b data-draw="e-dias" data-source="kpis" data-field="dias_para_zerar" data-row="0">—</b> dias no ritmo de <span data-draw="limite">—</span> por dia.</p>
+    </div>
+    <div class="card" id="card-fila" data-embeddable>
+      <h2>Fila de hoje</h2>
+      <p class="nota">Especiais (★) e vencidas primeiro, depois as nunca revisadas mais antigas · até <span data-draw="limite">—</span> por dia</p>
+      <div class="tw"><table data-source="fila" data-row-key="nota">
+        <thead><tr><th data-field="nota">Nota</th><th data-field="especial">★</th><th data-field="desde" class="n">Desde</th></tr></thead>
+        <tbody data-draw="fila"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <details id="detalhes">
+    <summary>Ver detalhes: edital item a item, lacunas e simulados</summary>
+    <div class="det">
+      <div class="card" id="card-edital">
+        <h2>Edital item a item</h2>
+        <p class="nota">Notas que apontam para cada item pelo <code>moc-pai</code>, somando subitens</p>
+        <div class="tw"><table data-source="edital" data-row-key="item">
+          <thead><tr><th data-field="item">Item</th><th data-field="titulo">Título</th><th data-field="notas" class="n">Notas</th><th data-field="situacao">Situação</th></tr></thead>
+          <tbody data-draw="edital"></tbody>
+        </table></div>
+      </div>
+      <div class="card" id="card-lacunas">
+        <h2>Lacunas abertas por tema</h2>
+        <div class="tw"><table data-source="lacunas_tema" data-row-key="tema">
+          <thead><tr><th data-field="tema">Tema</th><th data-field="notas_com_lacunas" class="n">Notas</th><th data-field="lacunas" class="n">Itens</th></tr></thead>
+          <tbody data-draw="lacunas"></tbody>
+        </table></div>
+      </div>
+      <div class="card" id="card-simulados">
+        <h2>Simulados</h2>
+        <div class="tw"><table data-source="simulados" data-row-key="simulado">
+          <thead><tr><th data-field="data">Data</th><th data-field="tema">Tema</th><th data-field="itens" class="n">Itens</th><th data-field="aproveitamento">Resultado</th></tr></thead>
+          <tbody data-draw="simulados"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </details>
+</div>
 
 <script>
-// Metas: vêm da aba Metas da planilha Registro de estudo (dados.json → metas). Estes números só valem se faltarem lá.
+// ---------------------------------------------------------------- metas (aba Metas da planilha; estes números só valem se ela não responder)
 const PE_PADRAO = { META: 80, META_H: 12, LIMITE: 10 };
+const planilhaValores = (answer) => {
+  if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
+  return (answer && (answer.values || (answer.content && answer.content.values))) || [];
+};
+const planilhaData = (s) => { s = String(s || "").trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; };
+const planilhaNum = (s) => { const n = parseFloat(String(s ?? "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+
+dash.loader("metas", {
+  description: "Uma linha por meta, identificada pela coluna Código; Valor vira número.",
+  fn: ({ answer }) => ({ columns: ["codigo", "meta", "valor", "unidade"],
+    rows: planilhaValores(answer).slice(1).filter((r) => r[3]).map((r) => ({ codigo: String(r[3]).trim(), meta: r[0] || "", valor: planilhaNum(r[1]), unidade: r[2] || "" })) }),
+});
+dash.loader("planilha_horas", {
+  description: "Primeira linha = cabeçalho. Data dd/mm/aaaa vira aaaa-mm-dd; Minutos vira número. Linhas sem data ou sem minutos ficam de fora.",
+  fn: ({ answer }) => ({ columns: ["dia", "disciplina", "tema", "minutos", "observacao"],
+    rows: planilhaValores(answer).slice(1).map((r) => ({ dia: planilhaData(r[0]), disciplina: (r[1] || "").trim(), tema: (r[2] || "").trim(), minutos: planilhaNum(r[3]), observacao: r[4] || "" })).filter((r) => r.dia && r.minutos > 0) }),
+});
+dash.loader("planilha_questoes", {
+  description: "Primeira linha = cabeçalho. Data dd/mm/aaaa vira aaaa-mm-dd; Feitas e Acertos viram números. Linhas sem data ou sem questões feitas ficam de fora.",
+  fn: ({ answer }) => ({ columns: ["dia", "disciplina", "tema", "banca", "fonte", "feitas", "acertos"],
+    rows: planilhaValores(answer).slice(1).map((r) => ({ dia: planilhaData(r[0]), disciplina: (r[1] || "").trim(), tema: (r[2] || "").trim(), banca: r[3] || "", fonte: r[4] || "", feitas: planilhaNum(r[5]), acertos: planilhaNum(r[6]) || 0 })).filter((r) => r.dia && r.feitas > 0) }),
+});
+
 dash.calc("ref", {
+  title: "Metas em uso",
+  description: "As metas da aba Metas da planilha; meta vazia ou inválida usa 12 h, 80% e 10 notas.",
   inputs: ["metas"],
   fn: (metas) => {
-    const v = (codigo, padrao) => { const m = (metas || []).find((r) => r.codigo === codigo); return m && m.valor > 0 ? m.valor : padrao; };
+    const v = (codigo, padrao) => { const m = metas.find((r) => r.codigo === codigo); return m && m.valor > 0 ? m.valor : padrao; };
     return [{ META: v("acerto", 80), META_H: v("horas_semana", 12), LIMITE: Math.round(v("revisoes_dia", 10)) }];
   },
 });
 function peRef() { const r = dash.data("ref"); return r.status === "ok" && r.data && r.data[0] ? r.data[0] : PE_PADRAO; }
-window.PE_REF = {
-  get META() { return peRef().META; },     // meta de acerto (%) em questões e simulados
-  get META_H() { return peRef().META_H; }, // meta de horas de estudo por semana
-  get LIMITE() { return peRef().LIMITE; }, // notas revisadas por dia (fila de hoje)
-};
-document.querySelector(".pe").style.setProperty("--pe-acc", dash.colors[0]);
 
-const fmtDia = (s) => s ? d3.utcFormat("%d/%m/%y")(new Date(s + "T00:00:00Z")) : "—";
-const fmtH = (v) => String(v).replace(".", ",") + " h";
-const pctFmt = (v) => v + "%";
+// ---------------------------------------------------------------- cálculos
+// os que somam a planilha ganham uma cópia "_vault" (no fim deste script), usada quando a planilha não responde
+const DEF = {};
+const calc = (id, def) => { DEF[id] = def; dash.calc(id, def); };
 
 dash.calc("placar", {
+  title: "Todas as questões com placar",
+  description: "Uma linha por lote: questões registradas no vault, simulados resolvidos e questões lançadas na planilha.",
   inputs: ["atividades", "simulados", "planilha_questoes"],
   fn: (atividades, simulados, planilha_questoes) => [
-    ...atividades.filter((a) => +a.questoes > 0).map((a) => ({ dia: a.dia, tema: a.tema || "(sem tema)", q: +a.questoes, a: +a.acertos || 0 })),
-    ...simulados.filter((s) => s.resolvido && s.acertos != null && +s.itens > 0).map((s) => ({ dia: s.resolvido, tema: s.tema || "(sem tema)", q: +s.itens, a: +s.acertos })),
-    ...planilha_questoes.map((p) => ({ dia: p.dia, tema: (p.tema || "").replace(/^\d+(\.\d+)*\.?\s+/, "") || p.disciplina || "(sem tema)", q: +p.feitas, a: +p.acertos || 0 })),
+    ...atividades.filter((a) => +a.questoes > 0).map((a) => ({ dia: a.dia, tema: a.tema || "", item: "", q: +a.questoes, a: +a.acertos || 0 })),
+    ...simulados.filter((s) => s.resolvido && s.acertos != null && +s.itens > 0).map((s) => ({ dia: s.resolvido, tema: s.tema || "", item: "", q: +s.itens, a: +s.acertos })),
+    ...planilha_questoes.map((p) => ({ dia: p.dia, tema: p.tema.replace(/^\d+(\.\d+)*\.?\s+/, ""), item: (p.tema.match(/^(\d+(?:\.\d+)*)/) || [])[1] || "", q: +p.feitas, a: +p.acertos || 0 })),
   ],
 });
 
 dash.calc("horas_dia", {
+  title: "Horas de estudo por dia",
+  description: "Total Estudo (h) da daily note de cada dia somado aos minutos lançados na planilha no mesmo dia.",
   inputs: ["diario", "planilha_horas"],
   fn: (diario, planilha_horas) => {
     const m = new Map();
@@ -264,27 +293,58 @@ dash.calc("horas_dia", {
   },
 });
 
+calc("semana", {
+  title: "Esta semana",
+  description: "De segunda-feira até hoje: horas (daily notes + planilha), questões com placar e o acerto.",
+  inputs: ["horas_dia", "placar"],
+  fn: (horas_dia, placar) => {
+    const ini = d3.timeFormat("%Y-%m-%d")(d3.timeMonday.floor(new Date()));
+    const p = placar.filter((d) => d.dia >= ini);
+    const q = d3.sum(p, (d) => d.q), a = d3.sum(p, (d) => d.a);
+    const h = d3.sum(horas_dia.filter((d) => d.dia >= ini), (d) => d.horas);
+    return [{ horas: Math.round(10 * h) / 10, questoes: q, acertos: a, pct: q ? Math.round(100 * a / q) : null }];
+  },
+});
+
+calc("desempenho", {
+  title: "Acerto nos últimos 30 dias",
+  description: "Questões com placar (vault, simulados e planilha) dos últimos 30 dias e o acerto.",
+  inputs: ["placar"],
+  fn: (placar) => {
+    const corte = d3.timeFormat("%Y-%m-%d")(d3.timeDay.offset(new Date(), -30));
+    const p = placar.filter((d) => d.dia >= corte);
+    const q = d3.sum(p, (d) => d.q), a = d3.sum(p, (d) => d.a);
+    return [{ questoes_30d: q, pct_30d: q ? Math.round(100 * a / q) : null }];
+  },
+});
+
 dash.calc("kpis", {
+  title: "Indicadores de revisão e cobertura",
+  description: "Fila de hoje, vencidas, nunca revisadas, notas com lacunas e itens do edital com nota.",
   inputs: ["notas", "edital", "ref"],
   fn: (notas, edital, ref) => {
     const LIMITE = (ref[0] && ref[0].LIMITE) || 10;
     const hoje = d3.timeFormat("%Y-%m-%d")(new Date());
     const revista = (n) => +n.revisoes > 0 || !!n.ultima_revisao;
     const devidas = notas.filter((n) => n.proxima_revisao && n.proxima_revisao <= hoje);
-    const nunca = notas.filter((n) => !revista(n)).length;
+    const comNota = edital.filter((r) => +r.notas > 0).length;
     return [{
       fila_hoje: Math.min(LIMITE, devidas.length),
       vencidas: devidas.filter(revista).length,
-      nunca,
-      dias_para_zerar: Math.ceil(nunca / LIMITE),
+      nunca: notas.filter((n) => !revista(n)).length,
+      dias_para_zerar: Math.ceil(notas.filter((n) => !revista(n)).length / LIMITE),
       com_lacunas: notas.filter((n) => +n.lacunas > 0).length,
+      total_notas: notas.length,
       itens_total: edital.length,
-      itens_com_nota: edital.filter((r) => +r.notas > 0).length,
+      itens_com_nota: comNota,
+      pct_cobertura: edital.length ? Math.round(100 * comNota / edital.length) : null,
     }];
   },
 });
 
 dash.calc("fila", {
+  title: "Fila de revisão de hoje",
+  description: "Notas com revisão devida: especiais e vencidas primeiro, depois as nunca revisadas mais antigas; até o limite diário.",
   inputs: ["notas", "ref"],
   fn: (notas, ref) => {
     const hoje = d3.timeFormat("%Y-%m-%d")(new Date());
@@ -292,12 +352,28 @@ dash.calc("fila", {
     return notas.filter((n) => n.proxima_revisao && n.proxima_revisao <= hoje)
       .sort((x, y) => (y.especial === true) - (x.especial === true) || revista(y) - revista(x) || d3.ascending(x.proxima_revisao, y.proxima_revisao))
       .slice(0, (ref[0] && ref[0].LIMITE) || 10)
-      .map((n) => ({ nota: n.nota, tema: n.tema, situacao: revista(n) ? "vencida" : "nunca revisada",
-        desde: revista(n) ? n.proxima_revisao : (n.criada || n.proxima_revisao), especial: n.especial === true ? "★" : "" }));
+      .map((n) => ({ nota: n.nota, especial: n.especial === true ? "★" : "", desde: revista(n) ? n.proxima_revisao : (n.criada || n.proxima_revisao) }));
+  },
+});
+
+dash.calc("agenda7", {
+  title: "Revisões nos próximos 7 dias",
+  description: "Notas já revisadas ao menos uma vez com revisão marcada para cada um dos próximos 7 dias; hoje inclui as vencidas. As nunca revisadas ficam no estoque, à parte.",
+  inputs: ["notas"],
+  fn: (notas) => {
+    const f = d3.timeFormat("%Y-%m-%d");
+    const revistas = notas.filter((n) => +n.revisoes > 0 || !!n.ultima_revisao);
+    return d3.range(7).map((i) => {
+      const dia = f(d3.timeDay.offset(new Date(), i));
+      const qtd = revistas.filter((n) => n.proxima_revisao && (i === 0 ? n.proxima_revisao <= dia : n.proxima_revisao === dia)).length;
+      return { dia, revisoes: qtd };
+    });
   },
 });
 
 dash.calc("proximo", {
+  title: "Próximos assuntos do edital",
+  description: "Os 3 primeiros itens principais sem nenhuma nota, na ordem do Guia de MOCS, a partir do primeiro item já estudado.",
   inputs: ["edital"],
   fn: (edital) => {
     const topo = edital.filter((r) => +r.nivel === 0);
@@ -306,72 +382,58 @@ dash.calc("proximo", {
   },
 });
 
-dash.calc("semana", {
-  inputs: ["horas_dia", "placar"],
-  fn: (horas_dia, placar_todos) => {
-    const ini = d3.timeFormat("%Y-%m-%d")(d3.timeMonday.floor(new Date()));
-    const placar = placar_todos.filter((d) => d.dia >= ini);
-    const q = d3.sum(placar, (d) => d.q), a = d3.sum(placar, (d) => d.a);
-    const h = d3.sum(horas_dia.filter((d) => d.dia >= ini), (d) => d.horas);
-    return [{ horas: Math.round(10 * h) / 10, questoes: q, acertos: a, pct: q ? Math.round(100 * a / q) : null }];
+calc("acerto_item", {
+  title: "Acerto por assunto do edital",
+  description: "Questões com placar somadas pelo item principal do Guia de MOCS: o código do tema na planilha; senão, o moc-pai das notas de mesmo tema; senão, os números e palavras do tema que batem com o título do item.",
+  inputs: ["placar", "notas", "edital"],
+  fn: (placar, notas, edital) => {
+    const topo = edital.filter((r) => +r.nivel === 0);
+    const titulo = new Map(topo.map((r) => [r.item, r.titulo]));
+    const tok = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/)
+      .filter((w) => (/^\d+$/.test(w) ? w.length >= 3 : w.length >= 4));
+    const porTema = new Map();
+    for (const n of notas) {
+      if (!n.moc) continue;
+      const m = porTema.get(n.tema) || new Map();
+      m.set(n.moc.slice(0, 2), (m.get(n.moc.slice(0, 2)) || 0) + 1);
+      porTema.set(n.tema, m);
+    }
+    const tokItem = topo.map((r) => [r.item, new Set(tok(r.titulo))]);
+    const achar = (p) => {
+      if (p.item) return p.item.slice(0, 2);
+      const m = porTema.get(p.tema);
+      if (m) return [...m].sort((a, b) => b[1] - a[1])[0][0];
+      const t = tok(p.tema);
+      let melhor = null, nota = 0;
+      for (const [item, ws] of tokItem) {
+        const comuns = t.filter((w) => ws.has(w));
+        const pts = comuns.filter((w) => /^\d+$/.test(w)).length * 2 + comuns.filter((w) => !/^\d+$/.test(w)).length;
+        if (pts > nota) { nota = pts; melhor = item; }
+      }
+      return nota >= 2 ? melhor : null;
+    };
+    return d3.rollups(placar.map((p) => ({ ...p, it: achar(p) })), (v) => ({ q: d3.sum(v, (d) => d.q), a: d3.sum(v, (d) => d.a) }), (d) => d.it)
+      .map(([it, s]) => ({ item: it || "—", assunto: it ? (titulo.get(it) || it) : "Sem item do edital", questoes: s.q, acertos: s.a, pct: Math.round(100 * s.a / s.q) }))
+      .sort((x, y) => x.pct - y.pct);
   },
 });
 
-dash.calc("desempenho", {
-  inputs: ["atividades", "placar"],
-  fn: (atividades, placar) => {
-    const corte = d3.timeFormat("%Y-%m-%d")(d3.timeDay.offset(new Date(), -30));
-    const soma = (l) => ({ q: d3.sum(l, (d) => d.q), a: d3.sum(l, (d) => d.a) });
-    const pct = (x) => (x.q ? Math.round(100 * x.a / x.q) : null);
-    const t = soma(placar), r = soma(placar.filter((d) => d.dia >= corte));
-    const revs = atividades.filter((a) => a.atividade === "revisão" && a.resposta);
-    const bem = revs.filter((a) => a.resposta === "bem").length;
-    return [{ questoes: t.q, acertos: t.a, pct: pct(t), questoes_30d: r.q, pct_30d: pct(r),
-      revisoes: revs.length, bem_pct: revs.length ? Math.round(100 * bem / revs.length) : null }];
-  },
-});
-
-dash.calc("acerto_tema", {
-  inputs: ["placar"],
-  fn: (placar) => d3.groups(placar, (d) => d.tema)
-    .map(([tema, v]) => { const q = d3.sum(v, (d) => d.q), a = d3.sum(v, (d) => d.a); return { tema, questoes: q, acertos: a, pct: Math.round(100 * a / q) }; })
-    .sort((x, y) => x.pct - y.pct),
-});
-
-dash.calc("acerto_semana", {
+calc("acerto_semana", {
+  title: "Acerto por semana",
+  description: "Questões com placar e acerto em cada semana (segunda a domingo), últimas 12 semanas.",
   inputs: ["placar"],
   fn: (placar) => {
     const f = d3.timeFormat("%Y-%m-%d");
     const fim = d3.timeMonday.floor(new Date());
     const semanas = d3.timeMonday.range(d3.timeMonday.offset(fim, -11), d3.timeMonday.offset(fim, 1));
     const por = d3.group(placar, (d) => f(d3.timeMonday.floor(new Date(d.dia + "T12:00:00"))));
-    return semanas.map((s) => {
-      const v = por.get(f(s)) || [];
-      const q = d3.sum(v, (d) => d.q), a = d3.sum(v, (d) => d.a);
-      return { semana: f(s), questoes: q, acertos: a, pct: q ? Math.round(100 * a / q) : null };
-    });
+    return semanas.map((s) => { const v = por.get(f(s)) || []; const q = d3.sum(v, (d) => d.q), a = d3.sum(v, (d) => d.a); return { semana: f(s), questoes: q, acertos: a, pct: q ? Math.round(100 * a / q) : null }; });
   },
 });
 
-dash.calc("lacunas_tema", {
-  inputs: ["notas"],
-  fn: (notas) => d3.groups(notas.filter((n) => +n.lacunas > 0), (n) => n.tema)
-    .map(([tema, v]) => ({ tema, notas_com_lacunas: v.length, lacunas: d3.sum(v, (n) => +n.lacunas) }))
-    .sort((x, y) => y.notas_com_lacunas - x.notas_com_lacunas || y.lacunas - x.lacunas)
-    .slice(0, 10),
-});
-
-dash.calc("acumulado", {
-  inputs: ["placar"],
-  fn: (placar) => {
-    let q = 0, a = 0;
-    return d3.rollups(placar, (v) => ({ q: d3.sum(v, (d) => d.q), a: d3.sum(v, (d) => d.a) }), (d) => d.dia)
-      .sort((x, y) => d3.ascending(x[0], y[0]))
-      .map(([dia, s]) => { q += s.q; a += s.a; return { dia, questoes_dia: s.q, acertos_dia: s.a, questoes_acum: q, acertos_acum: a }; });
-  },
-});
-
-dash.calc("horas_semana", {
+calc("horas_semana", {
+  title: "Horas de estudo por semana",
+  description: "Horas (daily notes + planilha) somadas em cada semana (segunda a domingo), últimas 12 semanas.",
   inputs: ["horas_dia"],
   fn: (horas_dia) => {
     const f = d3.timeFormat("%Y-%m-%d");
@@ -382,33 +444,9 @@ dash.calc("horas_semana", {
   },
 });
 
-dash.calc("horas_resumo", {
-  inputs: ["horas_semana"],
-  fn: (horas_semana) => {
-    const h = horas_semana.map((d) => d.horas);
-    const r1 = (v) => Math.round(10 * v) / 10;
-    return [{ media_4s: r1(d3.mean(h.slice(-5, -1)) || 0), total_12s: r1(d3.sum(h)) }];
-  },
-});
-
-dash.calc("horas_disciplina", {
-  inputs: ["atividades", "notas", "planilha_horas"],
-  fn: (atividades, notas, planilha_horas) => {
-    const corte = d3.timeFormat("%Y-%m-%d")(d3.timeMonday.offset(d3.timeMonday.floor(new Date()), -11));
-    // mesmo nome da aba Parâmetros da planilha: o vault chama Dir. Financeiro de "AFO e Contabilidade Pública"
-    const nome = (d) => (d === "AFO e Contabilidade Pública" ? "Dir. Financeiro" : d);
-    const disc = new Map(notas.map((n) => [n.tema, nome(n.disciplina)]));
-    const v = [
-      ...atividades.filter((a) => +a.minutos > 0 && a.dia >= corte).map((a) => ({ min: +a.minutos, disciplina: disc.get(a.tema) })),
-      ...planilha_horas.filter((p) => p.dia >= corte).map((p) => ({ min: +p.minutos, disciplina: p.disciplina || disc.get(p.tema) })),
-    ];
-    return d3.rollups(v, (l) => d3.sum(l, (a) => a.min), (a) => a.disciplina || "(sem disciplina)")
-      .map(([disciplina, min]) => ({ disciplina, horas: Math.round(10 * min / 60) / 10 }))
-      .sort((x, y) => y.horas - x.horas);
-  },
-});
-
 dash.calc("edital_situacao", {
+  title: "Itens do edital por situação",
+  description: "Quantos itens do Guia de MOCS (com subitens) estão sem notas, só em rascunho, em andamento ou consolidados.",
   inputs: ["edital"],
   fn: (edital) => {
     const ordem = ["sem notas", "só rascunho", "em andamento", "consolidado"];
@@ -418,38 +456,103 @@ dash.calc("edital_situacao", {
   },
 });
 
-window.PE = {
+dash.calc("lacunas_tema", {
+  title: "Lacunas abertas por tema",
+  description: "Notas cuja seção Lacunas tem itens, somadas por tema; os 10 temas com mais notas nessa situação.",
+  inputs: ["notas"],
+  fn: (notas) => d3.groups(notas.filter((n) => +n.lacunas > 0), (n) => n.tema)
+    .map(([tema, v]) => ({ tema, notas_com_lacunas: v.length, lacunas: d3.sum(v, (n) => +n.lacunas) }))
+    .sort((x, y) => y.notas_com_lacunas - x.notas_com_lacunas || y.lacunas - x.lacunas).slice(0, 10),
+});
+
+dash.calc("sim_kpi", {
+  title: "Simulados resolvidos e pendentes",
+  description: "Simulados de A30 SAÍDA: total, quantos têm data de resolução e quantos ainda não.",
+  inputs: ["simulados"],
+  fn: (simulados) => {
+    const resolvidos = simulados.filter((s) => s.resolvido).length;
+    return [{ total: simulados.length, resolvidos, pendentes: simulados.length - resolvidos }];
+  },
+});
+
+// ---------------------------------------------------------------- versões só com o vault (quando a planilha não responde)
+dash.calc("placar_vault", {
+  title: "Questões com placar (só vault)",
+  description: "Questões registradas no vault e simulados resolvidos, sem a planilha.",
+  inputs: ["atividades", "simulados"],
+  fn: (atividades, simulados) => [
+    ...atividades.filter((a) => +a.questoes > 0).map((a) => ({ dia: a.dia, tema: a.tema || "", item: "", q: +a.questoes, a: +a.acertos || 0 })),
+    ...simulados.filter((s) => s.resolvido && s.acertos != null && +s.itens > 0).map((s) => ({ dia: s.resolvido, tema: s.tema || "", item: "", q: +s.itens, a: +s.acertos })),
+  ],
+});
+dash.calc("horas_dia_vault", {
+  title: "Horas de estudo por dia (só vault)",
+  description: "Total Estudo (h) da daily note de cada dia, sem a planilha.",
+  inputs: ["diario"],
+  fn: (diario) => diario.map((d) => ({ dia: d.dia, horas: +d.estudo_h || 0 })),
+});
+for (const id of ["semana", "desempenho", "acerto_item", "acerto_semana", "horas_semana"]) {
+  const d = DEF[id];
+  dash.calc(id + "_vault", {
+    title: d.title + " (só vault)",
+    description: d.description + " Versão sem a planilha, mostrada quando ela não responde.",
+    inputs: d.inputs.map((i) => (i === "placar" ? "placar_vault" : i === "horas_dia" ? "horas_dia_vault" : i)),
+    fn: d.fn,
+  });
+}
+window.PD_COM_PLANILHA = ["semana", "desempenho", "acerto_item", "acerto_semana", "horas_semana"];
+</script>
+
+<script>
+// ---------------------------------------------------------------- desenho
+const fmtH = (v) => (Math.round(10 * v) / 10).toLocaleString("pt-BR") + " h";
+const fmtPct = (v) => v + "%";
+const fmtDia = (s) => s ? d3.utcFormat("%d/%m")(new Date(s + "T00:00:00Z")) : "—";
+// paleta: branco = dentro da meta / valor principal, laranja = pede atenção, cinza = contexto
+const COR = () => "var(--pd-branco)";
+const ALERTA = "var(--pd-laranja)";
+
+// usa a versão "só vault" de um cálculo quando a planilha não responde (sem permissão, recusada ou com erro)
+const RUIM = ["connect", "declined", "error"];
+function escolher(id) {
+  if (!(window.PD_COM_PLANILHA || []).includes(id)) return id;
+  return RUIM.includes(dash.data(id).status) ? id + "_vault" : id;
+}
+function dadosDe(el, id) {
+  const fonte = escolher(id);
+  if (el.getAttribute("data-source") !== fonte) el.setAttribute("data-source", fonte);
+  return dash.data(fonte);
+}
+
+const PD = {
   numero(el, id, campo, fmt) {
-    const r = dash.data(id);
+    const r = dadosDe(el, id);
     if (r.status === "loading") { el.classList.add("dash-skeleton"); return null; }
     el.classList.remove("dash-skeleton");
     const v = r.status === "ok" && r.data && r.data[0] ? r.data[0][campo] : null;
     el.textContent = v == null ? "—" : (fmt ? fmt(v) : (typeof v === "number" ? v.toLocaleString("pt-BR") : v));
     return v;
   },
+  vazio(box, r, temDados, msg) {
+    if (r.status === "loading") { box.classList.add("dash-skeleton"); return true; }
+    box.classList.remove("dash-skeleton");
+    if (r.status === "ok" && temDados) return false;
+    const p = document.createElement("p"); p.className = "msg";
+    p.textContent = r.status === "error" ? "Não foi possível carregar estes dados." : r.status === "ok" ? msg : "—";
+    box.replaceChildren(p);
+    return true;
+  },
   linhas(tbody, id, n, vazio) {
     const r = dash.data(id);
     const aviso = (t) => { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = n; td.className = "msg"; td.textContent = t; tr.append(td); tbody.replaceChildren(tr); };
-    if (r.status === "loading") return aviso("Carregando…");
-    if (r.status === "error") return aviso("Não foi possível carregar estes dados.");
-    if (r.status !== "ok") return aviso("—");
-    if (!r.data.length) return aviso(vazio);
+    if (r.status === "loading") { aviso("Carregando…"); return null; }
+    if (r.status === "error") { aviso("Não foi possível carregar estes dados."); return null; }
+    if (r.status !== "ok") { aviso("—"); return null; }
+    if (!r.data.length) { aviso(vazio); return null; }
     return r.data;
   },
-  vazio(box, r, temDados, msg) {
-    if (r.status === "ok" && temDados) return false;
-    box.replaceChildren();
-    const p = document.createElement("p"); p.className = "msg";
-    p.textContent = r.status === "error" ? "Não foi possível carregar estes dados." : r.status === "ok" ? msg : "—";
-    box.append(p);
-    return true;
-  },
   celulas(tr, cels) {
-    for (const [v, c] of cels) {
-      const td = document.createElement("td"); td.textContent = v; if (c) td.className = c;
-      if (c && c.startsWith("trunc")) td.title = v;
-      tr.append(td);
-    }
+    for (const [v, c] of cels) { const td = document.createElement("td"); td.textContent = v; if (c) td.className = c; if (c && c.includes("trunc")) td.title = v; tr.append(td); }
   },
   tip(box) {
     let t = box.querySelector(".tip");
@@ -468,279 +571,171 @@ window.PE = {
   },
 };
 
-// ---------------------------------------------------------------- desenhos
-const REF = window.PE_REF;
-const ALERTA = () => dash.colors[0];
-const destaque = (el, v, meta) => { el.style.color = (v != null && v < meta) ? ALERTA() : ""; };
-
-dash.draw("meta", (el) => { el.textContent = REF.META + "%"; });
-dash.draw("meta-h", (el) => { el.textContent = REF.META_H + " h"; });
-dash.draw("limite", (el) => { el.textContent = REF.LIMITE; });
-
+dash.draw("meta", (el) => { el.textContent = peRef().META + "%"; });
+dash.draw("meta-h", (el) => { el.textContent = fmtH(peRef().META_H); });
+dash.draw("limite", (el) => { el.textContent = peRef().LIMITE; });
 dash.draw("gerado", (el) => {
   const r = dash.data("notas");
   const g = r.status === "ok" && Array.isArray(r.meta) ? r.meta.find((m) => m.label === "Gerado em") : null;
-  el.textContent = g ? d3.timeFormat("%d/%m/%Y, %H:%M")(new Date(g.value)) : "—";
+  el.textContent = g ? d3.timeFormat("%d/%m, %H:%M")(new Date(g.value)) : "—";
 });
 
+// números: [desenho, fonte, campo, formato, meta (abaixo dela, em destaque)]
 for (const [nome, fonte, campo, fmt, meta] of [
-  ["s-horas", "semana", "horas", fmtH, "META_H"], ["s-q", "semana", "questoes"], ["s-pct", "semana", "pct", pctFmt, "META"],
-  ["k-hoje", "kpis", "fila_hoje"],
-  ["t-hoje", "kpis", "fila_hoje"], ["t-nunca", "kpis", "nunca"], ["t-dias", "kpis", "dias_para_zerar"],
-  ["w-q", "semana", "questoes"], ["w-ac", "semana", "acertos"], ["w-pct", "semana", "pct", pctFmt, "META"],
-  ["d-pct30", "desempenho", "pct_30d", pctFmt, "META"], ["d-q30", "desempenho", "questoes_30d"],
-  ["d-pct", "desempenho", "pct", pctFmt, "META"], ["d-ac", "desempenho", "acertos"], ["d-q", "desempenho", "questoes"],
-  ["d-bem", "desempenho", "bem_pct", pctFmt], ["d-rev", "desempenho", "revisoes"],
-  ["t-lac", "kpis", "com_lacunas"], ["t-cob", "kpis", "itens_com_nota"], ["t-itens", "kpis", "itens_total"],
-  ["h-media", "horas_resumo", "media_4s", fmtH], ["h-total", "horas_resumo", "total_12s", fmtH],
+  ["r-horas", "semana", "horas", fmtH, "META_H"], ["r-q", "semana", "questoes"], ["r-pct", "semana", "pct", fmtPct, "META"], ["r-fila", "kpis", "fila_hoje"],
+  ["k-horas", "semana", "horas", fmtH, "META_H"], ["k-q", "semana", "questoes"], ["k-ac", "semana", "acertos"],
+  ["k-pct", "semana", "pct", fmtPct, "META"], ["k-pct30", "desempenho", "pct_30d", fmtPct, "META"],
+  ["k-fila", "kpis", "fila_hoje"], ["k-venc", "kpis", "vencidas"], ["k-nunca", "kpis", "nunca"],
+  ["k-cob", "kpis", "itens_com_nota"], ["k-itens", "kpis", "itens_total"], ["k-cobpct", "kpis", "pct_cobertura", fmtPct],
+  ["k-simpend", "sim_kpi", "pendentes"], ["k-simtot", "sim_kpi", "total"], ["k-simres", "sim_kpi", "resolvidos"],
+  ["e-nunca", "kpis", "nunca"], ["e-dias", "kpis", "dias_para_zerar"],
 ]) {
-  dash.draw(nome, (el) => {
-    const v = PE.numero(el, fonte, campo, fmt);
-    if (meta) destaque(el, v, REF[meta]);
-  });
+  dash.draw(nome, (el) => { const v = PD.numero(el, fonte, campo, fmt); el.style.color = meta && v != null && v < peRef()[meta] ? ALERTA : ""; });
 }
-dash.draw("t-venc", (el) => { const v = PE.numero(el, "kpis", "vencidas"); el.style.color = v ? ALERTA() : ""; });
 
-dash.draw("proximos", (ol) => {
-  const r = dash.data("proximo");
-  const li = (a, b) => { const e = document.createElement("li"); if (a) { const k = document.createElement("b"); k.textContent = a; e.append(k, " "); } e.append(b); return e; };
-  if (r.status !== "ok") { ol.replaceChildren(li("", r.status === "error" ? "Não foi possível carregar estes dados." : "—")); return; }
-  ol.replaceChildren(...(r.data.length ? r.data.map((d) => li(d.item, d.titulo)) : [li("", "Todos os itens principais já têm nota.")]));
-});
-
-dash.draw("fila", (tb) => {
-  const rows = PE.linhas(tb, "fila", 5, "Nenhuma revisão devida hoje.");
-  if (!rows) return;
-  tb.replaceChildren(...rows.map((r) => {
-    const tr = document.createElement("tr");
-    PE.celulas(tr, [[r.nota, "trunc"], [r.tema, "trunc t2"]]);
-    const td = document.createElement("td"); const p = document.createElement("span"); p.className = "pill";
-    const sq = document.createElement("span"); sq.className = "sq";
-    sq.style.background = r.situacao === "vencida" ? ALERTA() : "var(--cds-chart-muted)";
-    p.append(sq, r.situacao); td.append(p); tr.append(td);
-    PE.celulas(tr, [[fmtDia(r.desde), "n"], [r.especial]]);
-    return tr;
-  }));
-});
-
-dash.draw("lacunas", (tb) => {
-  const rows = PE.linhas(tb, "lacunas_tema", 3, "Nenhuma lacuna aberta.");
-  if (!rows) return;
-  tb.replaceChildren(...rows.map((r) => { const tr = document.createElement("tr"); PE.celulas(tr, [[r.tema], [r.notas_com_lacunas, "n"], [r.lacunas, "n"]]); return tr; }));
-});
-
-function linhasEdital(tb, soTopo) {
-  const rows = PE.linhas(tb, "edital", 4, "Nenhum item no Guia de MOCS.");
-  if (!rows) return;
-  const lista = soTopo ? rows.filter((r) => +r.nivel === 0) : rows;
-  const max = d3.max(lista, (r) => +r.notas) || 1;
-  const cor = { "sem notas": "var(--cds-chart-muted)", "só rascunho": dash.colors[0], "em andamento": "var(--color-fg)", "consolidado": "var(--color-fg)" };
-  tb.replaceChildren(...lista.map((r) => {
-    const tr = document.createElement("tr"); if (+r.nivel > 0) tr.className = "lvl1";
-    PE.celulas(tr, [[r.item], [r.titulo]]);
-    const c = document.createElement("td");
-    if (soTopo) {
-      const wrap = document.createElement("div"); wrap.className = "barcell";
-      const bar = document.createElement("div"); bar.className = "bar";
-      bar.style.width = Math.max(2, 120 * (+r.notas) / max) + "px";
-      bar.style.background = +r.notas ? dash.colors[0] : "var(--cds-chart-muted)";
-      const s = document.createElement("span"); s.textContent = r.notas;
-      wrap.append(bar, s); c.append(wrap);
-    } else { c.className = "n"; c.textContent = r.notas; }
-    const d = document.createElement("td"); const p = document.createElement("span");
-    const sq = document.createElement("span"); sq.className = "sq"; sq.style.background = cor[r.situacao] || "var(--cds-chart-muted)";
-    p.className = "pill" + (r.situacao === "sem notas" ? " sem" : ""); p.append(sq, r.situacao); d.append(p);
-    tr.append(c, d); return tr;
-  }));
+function barraProgresso(el, valor, total, abaixoAlerta) {
+  if (valor == null || !total) { el.style.width = "0"; return; }
+  el.style.width = Math.min(100, 100 * valor / total) + "%";
+  el.style.background = abaixoAlerta && valor < total ? ALERTA : COR();
 }
-dash.draw("edital", (tb) => linhasEdital(tb, true));
-dash.draw("edital-todos", (tb) => linhasEdital(tb, false));
+dash.draw("aviso-planilha", (el) => {
+  const ruins = ["planilha_horas", "planilha_questoes"].filter((id) => RUIM.includes(dash.data(id).status));
+  el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro). Horas e questões abaixo mostram só o que está no vault." : "";
+});
+dash.draw("b-horas", (el) => { const r = dash.data(escolher("semana")); barraProgresso(el, r.status === "ok" && r.data[0] ? r.data[0].horas : null, peRef().META_H, true); });
+dash.draw("b-cob", (el) => { const r = dash.data("kpis"); const k = r.status === "ok" && r.data[0]; barraProgresso(el, k ? k.itens_com_nota : null, k ? k.itens_total : 0, false); });
 
-dash.draw("edital-comp", (box) => {
+// barras por semana com linha de meta
+function barrasSemana(box, dados, campo, meta, fmt, rotulo, aria) {
+  const W = box.clientWidth || 320, H = 180, m = { t: 18, r: 4, b: 22, l: 4 };
+  box.replaceChildren();
+  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", aria);
+  const x = d3.scaleBand().domain(dados.map((d) => d.semana)).range([m.l, W - m.r]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, Math.max(meta, d3.max(dados, (d) => d[campo] || 0))]).nice().range([H - m.b, m.t]);
+  const lab = (s) => d3.timeFormat("%d/%m")(new Date(s + "T12:00:00"));
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-axis)");
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(meta)).attr("y2", y(meta)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  const com = dados.filter((d) => d[campo] != null && d[campo] > 0);
+  const tip = PD.tip(box);
+  svg.append("g").selectAll("rect").data(com).join("rect")
+    .attr("x", (d) => x(d.semana)).attr("width", x.bandwidth()).attr("y", (d) => y(d[campo])).attr("height", (d) => y(0) - y(d[campo])).attr("rx", 2)
+    .style("fill", (d) => d[campo] < meta ? ALERTA : COR())
+    .on("pointermove", (ev, d) => tip.show(ev, `Semana de ${lab(d.semana)}`, rotulo(d))).on("pointerleave", () => tip.hide());
+  svg.append("g").selectAll("text").data(com).join("text").attr("class", "val")
+    .attr("x", (d) => x(d.semana) + x.bandwidth() / 2).attr("y", (d) => y(d[campo]) - 4).attr("text-anchor", "middle").text((d) => fmt(d[campo]));
+  const passo = Math.ceil(dados.length / Math.max(1, Math.floor((W - m.l - m.r) / 42)));
+  svg.append("g").selectAll("text").data(dados.filter((d, i) => (dados.length - 1 - i) % passo === 0)).join("text")
+    .attr("x", (d) => x(d.semana) + x.bandwidth() / 2).attr("y", H - 6).attr("text-anchor", "middle").text((d) => lab(d.semana));
+}
+
+dash.draw("horas-semana", (box) => {
+  const r = dadosDe(box, "horas_semana");
+  if (PD.vazio(box, r, r.status === "ok" && r.data.some((d) => d.horas > 0), "Nenhuma hora registrada nas últimas 12 semanas. Diga ao Claude quanto tempo estudou ou lance na aba Horas da planilha.")) return;
+  barrasSemana(box, r.data, "horas", peRef().META_H, fmtH, (d) => fmtH(d.horas), "Horas de estudo em cada uma das últimas 12 semanas, com a meta");
+});
+dash.draw("acerto-semana", (box) => {
+  const r = dadosDe(box, "acerto_semana");
+  if (PD.vazio(box, r, r.status === "ok" && r.data.some((d) => d.questoes > 0), "Nenhuma questão com placar nas últimas 12 semanas.")) return;
+  barrasSemana(box, r.data, "pct", peRef().META, fmtPct, (d) => `${d.acertos} de ${d.questoes} · ${d.pct}%`, "Percentual de acerto por semana nas últimas 12 semanas, com a meta");
+});
+
+dash.draw("acerto-item", (box) => {
+  const r = dadosDe(box, "acerto_item");
+  if (PD.vazio(box, r, r.status === "ok" && r.data.length > 0, "Nenhuma questão com placar registrada ainda.")) return;
+  const dados = r.data, META = peRef().META;
+  const W = box.clientWidth || 320, linha = 26, m = { t: 14, r: 74 };
+  box.replaceChildren();
+  const H = m.t + dados.length * linha + 2;
+  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Percentual de acerto em cada assunto do edital, comparado com a meta");
+  const corta = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+  const maxCh = Math.max(12, Math.floor(W * 0.42 / 6.5));
+  const rot = svg.append("g").selectAll("text").data(dados).join("text").attr("y", (d, i) => m.t + i * linha + linha / 2 + 4)
+    .text((d) => corta((d.item !== "—" ? d.item + " " : "") + d.assunto, maxCh));
+  const l = Math.min((d3.max(rot.nodes(), (n) => n.getComputedTextLength()) || 100) + 8, W * 0.5);
+  rot.attr("x", l - 6).attr("text-anchor", "end");
+  const x = d3.scaleLinear().domain([0, 100]).range([l, W - m.r]);
+  const tip = PD.tip(box);
+  svg.append("g").selectAll("rect").data(dados).join("rect").attr("x", l).attr("y", (d, i) => m.t + i * linha + 6).attr("height", linha - 12).attr("rx", 2)
+    .attr("width", (d) => Math.max(1, x(d.pct) - l)).style("fill", (d) => d.pct < META ? ALERTA : COR())
+    .on("pointermove", (ev, d) => tip.show(ev, (d.item !== "—" ? d.item + " " : "") + d.assunto, `${d.acertos} de ${d.questoes} questões · ${d.pct}%`)).on("pointerleave", () => tip.hide());
+  svg.append("line").attr("x1", x(META)).attr("x2", x(META)).attr("y1", m.t - 4).attr("y2", H).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("text").attr("x", x(META)).attr("y", m.t - 5).attr("text-anchor", "middle").text(`meta ${META}%`);
+  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val").attr("x", W - m.r + 6).attr("y", (d, i) => m.t + i * linha + linha / 2 + 4)
+    .text((d) => `${d.pct}% · ${d.acertos}/${d.questoes}`);
+});
+
+dash.draw("cobertura", (box) => {
   const r = dash.data("edital_situacao");
-  if (PE.vazio(box, r, r.status === "ok" && d3.sum(r.data, (d) => d.itens) > 0, "Nenhum item no Guia de MOCS.")) return;
-  const cor = { "sem notas": "var(--cds-chart-muted)", "só rascunho": dash.colors[0], "em andamento": dash.colors[4] || dash.colors[1], "consolidado": "var(--color-fg)" };
+  if (PD.vazio(box, r, r.status === "ok" && d3.sum(r.data, (d) => d.itens) > 0, "Nenhum item no Guia de MOCS.")) return;
+  const cor = { "sem notas": "var(--pd-cinza-escuro)", "só rascunho": "var(--pd-cinza)", "em andamento": "var(--pd-laranja)", "consolidado": "var(--pd-branco)" };
   const total = d3.sum(r.data, (d) => d.itens);
-  const W = box.clientWidth || 320, H = 28;
+  const W = box.clientWidth || 320, H = 22;
   box.replaceChildren();
   const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
     .attr("aria-label", "Itens do edital por situação: " + r.data.map((d) => `${d.situacao} ${d.itens}`).join(", "));
   const x = d3.scaleLinear().domain([0, total]).range([0, W]);
   let acc = 0;
   const seg = r.data.filter((d) => d.itens > 0).map((d) => { const o = { ...d, x0: acc }; acc += d.itens; return o; });
-  const tip = PE.tip(box);
-  svg.append("g").selectAll("rect").data(seg).join("rect")
-    .attr("x", (d) => x(d.x0)).attr("width", (d) => Math.max(1, x(d.x0 + d.itens) - x(d.x0) - 2)).attr("y", 0).attr("height", H)
+  const tip = PD.tip(box);
+  svg.append("g").selectAll("rect").data(seg).join("rect").attr("x", (d) => x(d.x0)).attr("width", (d) => Math.max(1, x(d.x0 + d.itens) - x(d.x0) - 2)).attr("height", H).attr("rx", 2)
     .style("fill", (d) => cor[d.situacao])
-    .on("pointermove", (ev, d) => tip.show(ev, d.situacao, `${d.itens} de ${total} itens · ${d.pct}%`))
-    .on("pointerleave", () => tip.hide());
-  const leg = document.createElement("div"); leg.className = "comp-leg";
+    .on("pointermove", (ev, d) => tip.show(ev, d.situacao, `${d.itens} de ${total} itens · ${d.pct}%`)).on("pointerleave", () => tip.hide());
+  const leg = document.createElement("div"); leg.className = "leg";
   for (const d of r.data) {
-    const s = document.createElement("span"); s.className = "pill" + (d.itens ? "" : " zero");
-    const sq = document.createElement("span"); sq.className = "sq"; sq.style.background = cor[d.situacao];
-    const b = document.createElement("b"); b.textContent = `${d.itens} · ${d.pct}%`;
+    const s = document.createElement("span"); const sq = document.createElement("span"); sq.className = "sq"; sq.style.background = cor[d.situacao];
+    const b = document.createElement("b"); b.textContent = d.itens;
     s.append(sq, d.situacao + " ", b); leg.append(s);
   }
   box.append(leg);
 });
 
-dash.draw("anel-horas", (box) => {
-  const r = dash.data("semana");
-  if (r.status === "loading") { box.classList.add("dash-skeleton"); return; }
-  box.classList.remove("dash-skeleton");
-  const h = r.status === "ok" && r.data[0] ? r.data[0].horas : null;
-  const S = 112, R = 52, E = 6, meta = REF.META_H;
+dash.draw("agenda", (box) => {
+  const r = dash.data("agenda7");
+  if (PD.vazio(box, r, r.status === "ok" && r.data.some((d) => d.revisoes > 0), "Nenhuma revisão agendada para os próximos 7 dias: só entram aqui notas que você já revisou ao menos uma vez.")) return;
+  const dados = r.data, W = box.clientWidth || 320, H = 180, m = { t: 18, b: 22 };
   box.replaceChildren();
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${S} ${S}`).attr("role", "img")
-    .attr("aria-label", h == null ? "Horas da semana indisponíveis" : `${fmtH(h)} de ${meta} h na semana`);
-  const g = svg.append("g").attr("transform", `translate(${S / 2},${S / 2})`);
-  const arco = d3.arc().innerRadius(R - E).outerRadius(R).startAngle(0);
-  g.append("path").attr("d", arco({ endAngle: 2 * Math.PI })).style("fill", "var(--cds-chart-muted)");
-  if (h > 0) g.append("path").attr("d", arco({ endAngle: 2 * Math.PI * Math.min(1, h / meta) }))
-    .style("fill", h < meta ? ALERTA() : "var(--color-fg)");
-  g.append("text").attr("text-anchor", "middle").attr("y", 4).style("font-size", "24px").style("font-weight", 700)
-    .style("letter-spacing", "-0.03em").style("fill", h != null && h < meta ? ALERTA() : "var(--color-fg)").text(h == null ? "—" : fmtH(h));
-  g.append("text").attr("text-anchor", "middle").attr("y", 24).style("font-size", "12px").style("fill", "var(--color-fg-muted)").text(`de ${meta} h`);
+  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Revisões marcadas para cada um dos próximos 7 dias");
+  const x = d3.scaleBand().domain(dados.map((d) => d.dia)).range([0, W]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, Math.max(peRef().LIMITE, d3.max(dados, (d) => d.revisoes) || 0)]).nice().range([H - m.b, m.t]);
+  const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const nome = (s, i) => { if (i === 0) return "hoje"; const d = new Date(s + "T00:00:00Z"); return SEM[d.getUTCDay()] + " " + d.getUTCDate(); };
+  svg.append("line").attr("x1", 0).attr("x2", W).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-axis)");
+  svg.append("line").attr("x1", 0).attr("x2", W).attr("y1", y(peRef().LIMITE)).attr("y2", y(peRef().LIMITE)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("g").selectAll("rect").data(dados.filter((d) => d.revisoes > 0)).join("rect").attr("x", (d) => x(d.dia)).attr("width", x.bandwidth()).attr("rx", 2)
+    .attr("y", (d) => y(d.revisoes)).attr("height", (d) => y(0) - y(d.revisoes)).style("fill", (d) => d.revisoes > peRef().LIMITE ? ALERTA : COR());
+  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val").attr("x", (d) => x(d.dia) + x.bandwidth() / 2).attr("y", (d) => y(d.revisoes) - 4).attr("text-anchor", "middle").text((d) => d.revisoes);
+  svg.append("g").selectAll("text").data(dados).join("text").attr("x", (d) => x(d.dia) + x.bandwidth() / 2).attr("y", H - 6).attr("text-anchor", "middle").text((d, i) => nome(d.dia, i));
 });
 
-dash.draw("simulados", (tb) => {
-  const rows = PE.linhas(tb, "simulados", 4, "Nenhum simulado ainda.");
+dash.draw("fila", (tb) => {
+  const rows = PD.linhas(tb, "fila", 3, "Nenhuma revisão devida hoje.");
   if (!rows) return;
-  tb.replaceChildren(...[...rows].sort((x, y) => d3.descending(x.data, y.data)).map((r) => {
-    const tr = document.createElement("tr");
-    PE.celulas(tr, [[fmtDia(r.data)], [r.tema], [r.itens, "n"], [r.aproveitamento || "não resolvido"]]);
-    return tr;
-  }));
+  tb.replaceChildren(...rows.map((r) => { const tr = document.createElement("tr"); PD.celulas(tr, [[r.nota, "trunc"], [r.especial], [fmtDia(r.desde), "n"]]); return tr; }));
 });
 
-function barrasSemana(box, dados, campo, meta, fmt, rotulo, aria) {
-  const W = box.clientWidth || 320, H = 220, m = { t: 22, r: 8, b: 26, l: 8 };
-  box.replaceChildren();
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", aria);
-  const x = d3.scaleBand().domain(dados.map((d) => d.semana)).range([m.l, W - m.r]).padding(0.3);
-  const y = d3.scaleLinear().domain([0, Math.max(meta, d3.max(dados, (d) => d[campo] || 0))]).nice().range([H - m.b, m.t]);
-  const fs = d3.timeFormat("%d/%m"), lab = (s) => fs(new Date(s + "T12:00:00"));
-  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--color-fg)");
-  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(meta)).attr("y2", y(meta))
-    .style("stroke", "var(--color-fg)").style("stroke-dasharray", "3 3");
-  svg.append("text").attr("x", W - m.r).attr("y", y(meta) - 4).attr("text-anchor", "end").text("meta " + fmt(meta));
-  const tip = PE.tip(box);
-  const com = dados.filter((d) => d[campo] != null && (d[campo] > 0 || campo === "pct"));
-  svg.append("g").selectAll("rect").data(com).join("rect")
-    .attr("x", (d) => x(d.semana)).attr("width", x.bandwidth())
-    .attr("y", (d) => y(d[campo])).attr("height", (d) => y(0) - y(d[campo]))
-    .style("fill", (d) => d[campo] < meta ? ALERTA() : "var(--color-fg)")
-    .on("pointermove", (ev, d) => tip.show(ev, `Semana de ${lab(d.semana)}`, rotulo(d)))
-    .on("pointerleave", () => tip.hide());
-  svg.append("g").selectAll("text").data(com).join("text").attr("class", "val")
-    .attr("x", (d) => x(d.semana) + x.bandwidth() / 2).attr("y", (d) => y(d[campo]) - 4).attr("text-anchor", "middle").text((d) => fmt(d[campo]));
-  const passo = Math.ceil(dados.length / Math.max(1, Math.floor((W - m.l - m.r) / 44)));
-  svg.append("g").selectAll("text").data(dados.filter((d, i) => (dados.length - 1 - i) % passo === 0)).join("text")
-    .attr("x", (d) => x(d.semana) + x.bandwidth() / 2).attr("y", H - 8).attr("text-anchor", "middle").text((d) => lab(d.semana));
-}
-
-dash.draw("horas-semana", (box) => {
-  const r = dash.data("horas_semana");
-  if (PE.vazio(box, r, r.status === "ok" && r.data.some((d) => d.horas > 0), "Nenhuma hora de estudo registrada nas últimas 12 semanas.")) return;
-  barrasSemana(box, r.data, "horas", REF.META_H, fmtH, (d) => fmtH(d.horas) + " de estudo",
-    "Horas de estudo em cada uma das últimas 12 semanas, com a meta semanal");
+dash.draw("proximos", (ol) => {
+  const r = dash.data("proximo");
+  const li = (a, b) => { const e = document.createElement("li"); if (a) { const k = document.createElement("b"); k.textContent = a; e.append(k); } e.append(b); return e; };
+  if (r.status !== "ok") { ol.replaceChildren(li("", r.status === "error" ? "Não foi possível carregar estes dados." : "—")); return; }
+  ol.replaceChildren(...(r.data.length ? r.data.map((d) => li(d.item, d.titulo)) : [li("", "Todos os itens principais já têm nota.")]));
 });
 
-dash.draw("acerto-semana", (box) => {
-  const r = dash.data("acerto_semana");
-  if (PE.vazio(box, r, r.status === "ok" && r.data.some((d) => d.questoes > 0), "Nenhuma questão com placar nas últimas 12 semanas.")) return;
-  barrasSemana(box, r.data, "pct", REF.META, pctFmt, (d) => `${d.acertos} de ${d.questoes} questões · ${d.pct}%`,
-    "Percentual de acerto por semana nas últimas 12 semanas, com a meta");
+dash.draw("edital", (tb) => {
+  const rows = PD.linhas(tb, "edital", 4, "Nenhum item no Guia de MOCS.");
+  if (!rows) return;
+  tb.replaceChildren(...rows.map((r) => { const tr = document.createElement("tr"); if (+r.nivel > 0) tr.className = "sub"; PD.celulas(tr, [[r.item], [r.titulo], [r.notas, "n"], [r.situacao]]); return tr; }));
 });
-
-dash.draw("acerto-tema", (box) => {
-  const r = dash.data("acerto_tema");
-  if (PE.vazio(box, r, r.status === "ok" && r.data.length > 0, "Nenhuma questão com placar registrada ainda.")) return;
-  const dados = r.data, META = REF.META;
-  const W = box.clientWidth || 320, linha = 26, m = { t: 16, r: 92, b: 4 };
-  box.replaceChildren();
-  const H = m.t + m.b + dados.length * linha;
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
-    .attr("aria-label", "Percentual de acerto em cada tema, comparado com a meta");
-  const corta = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
-  const maxCh = Math.max(14, Math.floor(W * 0.4 / 7));
-  const rot = svg.append("g").selectAll("text").data(dados).join("text")
-    .attr("y", (d, i) => m.t + i * linha + linha / 2 + 4).text((d) => corta(d.tema, maxCh));
-  const l = Math.min((d3.max(rot.nodes(), (n) => n.getComputedTextLength()) || 100) + 8, W * 0.5);
-  rot.attr("x", l - 6).attr("text-anchor", "end");
-  const x = d3.scaleLinear().domain([0, 100]).range([l, W - m.r]);
-  const tip = PE.tip(box);
-  svg.append("g").selectAll("rect").data(dados).join("rect")
-    .attr("x", l).attr("y", (d, i) => m.t + i * linha + 5).attr("height", linha - 10)
-    .attr("width", (d) => Math.max(1, x(d.pct) - l))
-    .style("fill", (d) => d.pct < META ? ALERTA() : "var(--color-fg)")
-    .on("pointermove", (ev, d) => tip.show(ev, d.tema, `${d.acertos} de ${d.questoes} questões · ${d.pct}%`))
-    .on("pointerleave", () => tip.hide());
-  svg.append("line").attr("x1", x(META)).attr("x2", x(META)).attr("y1", m.t - 4).attr("y2", H - m.b)
-    .style("stroke", "var(--color-fg)").style("stroke-dasharray", "3 3");
-  svg.append("text").attr("x", x(META)).attr("y", m.t - 6).attr("text-anchor", "middle").text(`meta ${META}%`);
-  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val")
-    .attr("x", W - m.r + 8).attr("y", (d, i) => m.t + i * linha + linha / 2 + 4)
-    .text((d) => `${d.pct}% · ${d.acertos}/${d.questoes}`);
+dash.draw("lacunas", (tb) => {
+  const rows = PD.linhas(tb, "lacunas_tema", 3, "Nenhuma lacuna aberta.");
+  if (!rows) return;
+  tb.replaceChildren(...rows.map((r) => { const tr = document.createElement("tr"); PD.celulas(tr, [[r.tema], [r.notas_com_lacunas, "n"], [r.lacunas, "n"]]); return tr; }));
 });
-
-dash.draw("acumulado", (box) => {
-  const r = dash.data("acumulado");
-  if (PE.vazio(box, r, r.status === "ok" && r.data.length > 0, "Nenhuma questão com placar registrada ainda.")) return;
-  const dt = (s) => new Date(s + "T12:00:00");
-  const hoje = d3.timeDay.floor(new Date()); hoje.setHours(12);
-  const ult = r.data[r.data.length - 1];
-  const pts = r.data.map((d) => ({ x: dt(d.dia), q: d.questoes_acum, a: d.acertos_acum, d }));
-  if (dt(ult.dia) < hoje) pts.push({ x: hoje, q: ult.questoes_acum, a: ult.acertos_acum, d: null });
-  const W = box.clientWidth || 320, H = 240, m = { t: 30, r: 16, b: 26, l: 8 };
-  box.replaceChildren();
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
-    .attr("aria-label", "Total acumulado de questões resolvidas e acertadas ao longo do tempo");
-  const ini = d3.timeDay.offset(pts[0].x, -1);
-  const x = d3.scaleTime().domain([ini, pts[pts.length - 1].x]).range([m.l, W - m.r - 70]);
-  const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.q) || 1]).nice().range([H - m.b, m.t]);
-  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--color-fg)");
-  for (const s of [{ k: "q", nome: "resolvidas", cor: "var(--color-fg)" }, { k: "a", nome: "certas", cor: dash.colors[0] }]) {
-    const linha = [{ x: ini, v: 0 }, ...pts.map((p) => ({ x: p.x, v: p[s.k] }))];
-    svg.append("path").datum(linha).attr("fill", "none").style("stroke", s.cor).style("stroke-width", 2)
-      .attr("d", d3.line().x((p) => x(p.x)).y((p) => y(p.v)).curve(d3.curveStepAfter));
-    svg.append("g").selectAll("circle").data(pts.filter((p) => p.d)).join("circle")
-      .attr("cx", (p) => x(p.x)).attr("cy", (p) => y(p[s.k])).attr("r", 3.5).style("fill", s.cor);
-    const fim = pts[pts.length - 1];
-    svg.append("text").attr("class", "val").attr("x", x(fim.x) + 6).attr("y", y(fim[s.k]) + 4)
-      .style("fill", s.cor).text(`${fim[s.k]} ${s.nome}`);
-  }
-  const fd = d3.timeFormat("%d/%m");
-  svg.append("g").selectAll("text").data(x.ticks(Math.max(2, Math.floor((W - 90) / 70)))).join("text")
-    .attr("x", (t) => x(t)).attr("y", H - 8).attr("text-anchor", "middle").text((t) => fd(t));
-  const tip = PE.tip(box);
-  svg.append("g").selectAll("rect").data(pts.filter((p) => p.d)).join("rect")
-    .attr("x", (p) => x(p.x) - 10).attr("width", 20).attr("y", m.t).attr("height", H - m.t - m.b).style("fill", "transparent")
-    .on("pointermove", (ev, p) => tip.show(ev, d3.timeFormat("%d/%m/%Y")(p.x),
-      `+${p.d.questoes_dia} questões (${p.d.acertos_dia} certas) · acumulado ${p.q}, ${Math.round(100 * p.a / p.q)}% de acerto`))
-    .on("pointerleave", () => tip.hide());
-});
-
-dash.draw("horas-disciplina", (box) => {
-  const r = dash.data("horas_disciplina");
-  if (PE.vazio(box, r, r.status === "ok" && r.data.length > 0, "Nenhuma atividade com tempo registrado nas últimas 12 semanas.")) return;
-  const dados = r.data;
-  const W = box.clientWidth || 320, linha = 26, m = { t: 4, r: 64, b: 4 };
-  box.replaceChildren();
-  const H = m.t + m.b + dados.length * linha;
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
-    .attr("aria-label", "Horas de estudo por disciplina nas últimas 12 semanas");
-  const rot = svg.append("g").selectAll("text").data(dados).join("text")
-    .attr("y", (d, i) => m.t + i * linha + linha / 2 + 4).text((d) => d.disciplina);
-  const l = Math.min((d3.max(rot.nodes(), (n) => n.getComputedTextLength()) || 100) + 8, W * 0.5);
-  rot.attr("x", l - 6).attr("text-anchor", "end");
-  const x = d3.scaleLinear().domain([0, d3.max(dados, (d) => d.horas) || 1]).range([l, W - m.r]);
-  svg.append("g").selectAll("rect").data(dados).join("rect")
-    .attr("x", l).attr("y", (d, i) => m.t + i * linha + 5).attr("height", linha - 10)
-    .attr("width", (d) => Math.max(1, x(d.horas) - l)).style("fill", (d, i) => dash.colors[i % dash.colors.length]);
-  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val")
-    .attr("x", (d) => x(d.horas) + 6).attr("y", (d, i) => m.t + i * linha + linha / 2 + 4).text((d) => fmtH(d.horas));
+dash.draw("simulados", (tb) => {
+  const rows = PD.linhas(tb, "simulados", 4, "Nenhum simulado ainda.");
+  if (!rows) return;
+  tb.replaceChildren(...[...rows].sort((x, y) => d3.descending(x.data, y.data)).map((r) => { const tr = document.createElement("tr"); tr.dataset.key = encodeURIComponent(r.simulado); PD.celulas(tr, [[fmtDia(r.data)], [r.tema], [r.itens, "n"], [r.aproveitamento || "não resolvido"]]); return tr; }));
 });
 </script>
+
 </body>
 </html>
