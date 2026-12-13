@@ -173,7 +173,7 @@ window.dash = (() => {
     </div>
     <div class="card" id="card-assunto" data-embeddable>
       <h2>Acerto por assunto do edital</h2>
-      <p class="nota">Questões do vault, simulados e planilha · piores primeiro</p>
+      <p class="nota">Aba Questões da planilha · piores primeiro</p>
       <div class="chart baixo" data-draw="acerto-item" data-source="acerto_item"></div>
     </div>
     <div class="card" id="card-cobertura" data-embeddable>
@@ -272,22 +272,17 @@ const calc = (id, def) => { DEF[id] = def; dash.calc(id, def); };
 
 dash.calc("placar", {
   title: "Todas as questões com placar",
-  description: "Uma linha por lote: questões registradas no vault, simulados resolvidos e questões lançadas na planilha.",
-  inputs: ["atividades", "simulados", "planilha_questoes"],
-  fn: (atividades, simulados, planilha_questoes) => [
-    ...atividades.filter((a) => +a.questoes > 0).map((a) => ({ dia: a.dia, tema: a.tema || "", item: "", q: +a.questoes, a: +a.acertos || 0 })),
-    ...simulados.filter((s) => s.resolvido && s.acertos != null && +s.itens > 0).map((s) => ({ dia: s.resolvido, tema: s.tema || "", item: "", q: +s.itens, a: +s.acertos })),
-    ...planilha_questoes.map((p) => ({ dia: p.dia, tema: p.tema.replace(/^\d+(\.\d+)*\.?\s+/, ""), item: (p.tema.match(/^(\d+(?:\.\d+)*)/) || [])[1] || "", q: +p.feitas, a: +p.acertos || 0 })),
-  ],
+  description: "Uma linha por lote de questões lançado na aba Questões da planilha (a única fonte de questões e acerto do painel), simulados incluídos.",
+  inputs: ["planilha_questoes"],
+  fn: (planilha_questoes) => planilha_questoes.map((p) => ({ dia: p.dia, tema: p.tema.replace(/^\d+(\.\d+)*\.?\s+/, ""), item: (p.tema.match(/^(\d+(?:\.\d+)*)/) || [])[1] || "", fonte: p.fonte, q: +p.feitas, a: +p.acertos || 0 })),
 });
 
 dash.calc("horas_dia", {
   title: "Horas de estudo por dia",
-  description: "Total Estudo (h) da daily note de cada dia somado aos minutos lançados na planilha no mesmo dia.",
-  inputs: ["diario", "planilha_horas"],
-  fn: (diario, planilha_horas) => {
+  description: "Minutos lançados na aba Horas da planilha (a única fonte de horas do painel), somados por dia e convertidos em horas.",
+  inputs: ["planilha_horas"],
+  fn: (planilha_horas) => {
     const m = new Map();
-    for (const d of diario) m.set(d.dia, (m.get(d.dia) || 0) + (+d.estudo_h || 0));
     for (const p of planilha_horas) m.set(p.dia, (m.get(p.dia) || 0) + (+p.minutos || 0) / 60);
     return [...m].sort((x, y) => d3.ascending(x[0], y[0])).map(([dia, h]) => ({ dia, horas: Math.round(100 * h) / 100 }));
   },
@@ -295,7 +290,7 @@ dash.calc("horas_dia", {
 
 calc("semana", {
   title: "Esta semana",
-  description: "De segunda-feira até hoje: horas (daily notes + planilha), questões com placar e o acerto.",
+  description: "De segunda-feira até hoje: horas e questões lançadas na planilha, e o acerto.",
   inputs: ["horas_dia", "placar"],
   fn: (horas_dia, placar) => {
     const ini = d3.timeFormat("%Y-%m-%d")(d3.timeMonday.floor(new Date()));
@@ -308,7 +303,7 @@ calc("semana", {
 
 calc("desempenho", {
   title: "Acerto nos últimos 30 dias",
-  description: "Questões com placar (vault, simulados e planilha) dos últimos 30 dias e o acerto.",
+  description: "Questões lançadas na planilha nos últimos 30 dias e o acerto.",
   inputs: ["placar"],
   fn: (placar) => {
     const corte = d3.timeFormat("%Y-%m-%d")(d3.timeDay.offset(new Date(), -30));
@@ -433,7 +428,7 @@ calc("acerto_semana", {
 
 calc("horas_semana", {
   title: "Horas de estudo por semana",
-  description: "Horas (daily notes + planilha) somadas em cada semana (segunda a domingo), últimas 12 semanas.",
+  description: "Horas lançadas na planilha somadas em cada semana (segunda a domingo), últimas 12 semanas.",
   inputs: ["horas_dia"],
   fn: (horas_dia) => {
     const f = d3.timeFormat("%Y-%m-%d");
@@ -475,32 +470,8 @@ dash.calc("sim_kpi", {
   },
 });
 
-// ---------------------------------------------------------------- versões só com o vault (quando a planilha não responde)
-dash.calc("placar_vault", {
-  title: "Questões com placar (só vault)",
-  description: "Questões registradas no vault e simulados resolvidos, sem a planilha.",
-  inputs: ["atividades", "simulados"],
-  fn: (atividades, simulados) => [
-    ...atividades.filter((a) => +a.questoes > 0).map((a) => ({ dia: a.dia, tema: a.tema || "", item: "", q: +a.questoes, a: +a.acertos || 0 })),
-    ...simulados.filter((s) => s.resolvido && s.acertos != null && +s.itens > 0).map((s) => ({ dia: s.resolvido, tema: s.tema || "", item: "", q: +s.itens, a: +s.acertos })),
-  ],
-});
-dash.calc("horas_dia_vault", {
-  title: "Horas de estudo por dia (só vault)",
-  description: "Total Estudo (h) da daily note de cada dia, sem a planilha.",
-  inputs: ["diario"],
-  fn: (diario) => diario.map((d) => ({ dia: d.dia, horas: +d.estudo_h || 0 })),
-});
-for (const id of ["semana", "desempenho", "acerto_item", "acerto_semana", "horas_semana"]) {
-  const d = DEF[id];
-  dash.calc(id + "_vault", {
-    title: d.title + " (só vault)",
-    description: d.description + " Versão sem a planilha, mostrada quando ela não responde.",
-    inputs: d.inputs.map((i) => (i === "placar" ? "placar_vault" : i === "horas_dia" ? "horas_dia_vault" : i)),
-    fn: d.fn,
-  });
-}
-window.PD_COM_PLANILHA = ["semana", "desempenho", "acerto_item", "acerto_semana", "horas_semana"];
+// horas, questões e acerto vêm só da planilha: não há versão alternativa quando ela não responde
+window.PD_COM_PLANILHA = [];
 </script>
 
 <script>
@@ -600,7 +571,7 @@ function barraProgresso(el, valor, total, abaixoAlerta) {
 }
 dash.draw("aviso-planilha", (el) => {
   const ruins = ["planilha_horas", "planilha_questoes"].filter((id) => RUIM.includes(dash.data(id).status));
-  el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro). Horas e questões abaixo mostram só o que está no vault." : "";
+  el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro): horas, questões e acerto ficam sem dados até ela voltar." : "";
 });
 dash.draw("b-horas", (el) => { const r = dash.data(escolher("semana")); barraProgresso(el, r.status === "ok" && r.data[0] ? r.data[0].horas : null, peRef().META_H, true); });
 dash.draw("b-cob", (el) => { const r = dash.data("kpis"); const k = r.status === "ok" && r.data[0]; barraProgresso(el, k ? k.itens_com_nota : null, k ? k.itens_total : 0, false); });
@@ -630,7 +601,7 @@ function barrasSemana(box, dados, campo, meta, fmt, rotulo, aria) {
 
 dash.draw("horas-semana", (box) => {
   const r = dadosDe(box, "horas_semana");
-  if (PD.vazio(box, r, r.status === "ok" && r.data.some((d) => d.horas > 0), "Nenhuma hora registrada nas últimas 12 semanas. Diga ao Claude quanto tempo estudou ou lance na aba Horas da planilha.")) return;
+  if (PD.vazio(box, r, r.status === "ok" && r.data.some((d) => d.horas > 0), "Nenhuma hora lançada na aba Horas da planilha nas últimas 12 semanas.")) return;
   barrasSemana(box, r.data, "horas", peRef().META_H, fmtH, (d) => fmtH(d.horas), "Horas de estudo em cada uma das últimas 12 semanas, com a meta");
 });
 dash.draw("acerto-semana", (box) => {
