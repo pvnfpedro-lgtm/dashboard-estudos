@@ -116,6 +116,13 @@ window.dash = (() => {
 .pd .estoque { margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .pd .estoque b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
 .pd .sq { display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.4em; border-radius: 2px; }
+.pd .filtro { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--cds-gap-md); }
+.pd .filtro button { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: transparent; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.pd .filtro button[aria-pressed="true"] { color: var(--pd-preto); background: var(--pd-branco); border-color: var(--pd-branco); }
+.pd .disc { display: grid; grid-template-columns: minmax(0, 1fr) 38% 4.2em; gap: 8px; align-items: center; font-size: var(--cds-font-size-caption); margin: 5px 0; }
+.pd .disc .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd .disc .pilha { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--pd-cinza-escuro); }
+.pd .disc .num { text-align: right; color: var(--color-fg); }
 </style>
 
 <div class="pd">
@@ -148,9 +155,9 @@ window.dash = (() => {
       <div class="sub"><span data-draw="k-venc" data-source="kpis" data-field="vencidas" data-row="0">—</span> vencidas · <span data-draw="k-nunca" data-source="kpis" data-field="nunca" data-row="0">—</span> nunca revisadas</div>
     </div>
     <div class="card kpi" id="kpi-edital" data-embeddable>
-      <div class="lab">Itens do edital com nota</div>
-      <div class="big"><span data-draw="k-cob" data-source="kpis" data-field="itens_com_nota" data-row="0">—</span> <small>de <span data-draw="k-itens" data-source="kpis" data-field="itens_total" data-row="0">—</span></small></div>
-      <div class="sub"><span data-draw="k-cobpct" data-source="kpis" data-field="pct_cobertura" data-row="0">—</span> do edital</div>
+      <div class="lab">Cobertura do edital · <span data-draw="k-cargo">—</span></div>
+      <div class="big" data-draw="k-cob" data-source="cobertura_cargos">—</div>
+      <div class="sub" data-draw="k-cobsub">—</div>
       <div class="barra"><div data-draw="b-cob"></div></div>
     </div>
     <div class="card kpi" id="kpi-simulados" data-embeddable>
@@ -177,11 +184,12 @@ window.dash = (() => {
       <div class="chart baixo" data-draw="acerto-item" data-source="acerto_item"></div>
     </div>
     <div class="card" id="card-cobertura" data-embeddable>
-      <h2>Cobertura do edital</h2>
-      <p class="nota">Itens do Guia de MOCS (com subitens) pela situação das notas</p>
-      <div class="chart baixo" data-draw="cobertura" data-source="edital_situacao"></div>
-      <h3 class="sub-h">Próximos assuntos sem nota</h3>
-      <ol class="prox" data-draw="proximos" data-source="proximo"></ol>
+      <h2>Cobertura do edital ALEPE</h2>
+      <p class="nota">Aba Edital ALEPE da planilha · coberto = Estudado ou Revisado</p>
+      <div class="filtro" data-draw="filtro-cargo" role="group" aria-label="Cargo"></div>
+      <div class="chart baixo" data-draw="cobertura" data-source="edital_alepe"></div>
+      <h3 class="sub-h">Por disciplina</h3>
+      <div data-draw="cobertura-disc" data-source="edital_alepe"></div>
     </div>
     <div class="card" id="card-agenda" data-embeddable>
       <h2>Revisões agendadas nos próximos 7 dias</h2>
@@ -200,10 +208,10 @@ window.dash = (() => {
   </section>
 
   <details id="detalhes">
-    <summary>Ver detalhes: edital item a item, lacunas e simulados</summary>
+    <summary>Ver detalhes: MOCs item a item, lacunas e simulados</summary>
     <div class="det">
       <div class="card" id="card-edital">
-        <h2>Edital item a item</h2>
+        <h2>MOCs item a item</h2>
         <p class="nota">Notas que apontam para cada item pelo <code>moc-pai</code>, somando subitens</p>
         <div class="tw"><table data-source="edital" data-row-key="item">
           <thead><tr><th data-field="item">Item</th><th data-field="titulo">Título</th><th data-field="notas" class="n">Notas</th><th data-field="situacao">Situação</th></tr></thead>
@@ -252,6 +260,15 @@ dash.loader("planilha_questoes", {
   description: "Primeira linha = cabeçalho. Data dd/mm/aaaa vira aaaa-mm-dd; Feitas e Acertos viram números. Linhas sem data ou sem questões feitas ficam de fora.",
   fn: ({ answer }) => ({ columns: ["dia", "disciplina", "tema", "banca", "fonte", "feitas", "acertos"],
     rows: planilhaValores(answer).slice(1).map((r) => ({ dia: planilhaData(r[0]), disciplina: (r[1] || "").trim(), tema: (r[2] || "").trim(), banca: r[3] || "", fonte: r[4] || "", feitas: planilhaNum(r[5]), acertos: planilhaNum(r[6]) || 0 })).filter((r) => r.dia && r.feitas > 0) }),
+});
+dash.loader("edital_alepe", {
+  description: "Uma linha por item da aba Edital ALEPE. As caixas de cada cargo viram verdadeiro ou falso; Situação em branco conta como Não iniciado.",
+  fn: ({ answer }) => {
+    const sim = (v) => v === true || /^(true|verdadeiro)$/i.test(String(v || "").trim());
+    return { columns: ["codigo", "bloco", "disciplina", "item", "agente", "g07", "f06", "situacao"],
+      rows: planilhaValores(answer).slice(1).filter((r) => r[0] && r[3]).map((r) => ({ codigo: String(r[0]).trim(), bloco: r[1] || "", disciplina: (r[2] || "").trim(), item: r[3] || "",
+        agente: sim(r[4]), g07: sim(r[5]), f06: sim(r[6]), situacao: String(r[7] || "").trim() || "Não iniciado" })) };
+  },
 });
 
 dash.calc("ref", {
@@ -470,6 +487,19 @@ dash.calc("sim_kpi", {
   },
 });
 
+const PD_CARGOS = [["agente", "Agente Legislativo"], ["g07", "Analista G07"], ["f06", "Analista F06"]];
+const PD_SITUACOES = ["Não iniciado", "Em estudo", "Estudado", "Revisado"];
+dash.calc("cobertura_cargos", {
+  title: "Cobertura do edital por cargo",
+  description: "Para cada cargo, os itens da aba Edital ALEPE que ele cobra e quantos estão Estudados ou Revisados (cobertos) ou Em estudo.",
+  inputs: ["edital_alepe"],
+  fn: (edital_alepe) => PD_CARGOS.map(([id, cargo]) => {
+    const v = edital_alepe.filter((r) => r[id]);
+    const cobertos = v.filter((r) => r.situacao === "Estudado" || r.situacao === "Revisado").length;
+    return { id, cargo, itens: v.length, cobertos, em_estudo: v.filter((r) => r.situacao === "Em estudo").length, pct: v.length ? Math.round(100 * cobertos / v.length) : null };
+  }),
+});
+
 // horas, questões e acerto vêm só da planilha: não há versão alternativa quando ela não responde
 window.PD_COM_PLANILHA = [];
 </script>
@@ -557,7 +587,6 @@ for (const [nome, fonte, campo, fmt, meta] of [
   ["k-horas", "semana", "horas", fmtH, "META_H"], ["k-q", "semana", "questoes"], ["k-ac", "semana", "acertos"],
   ["k-pct", "semana", "pct", fmtPct, "META"], ["k-pct30", "desempenho", "pct_30d", fmtPct, "META"],
   ["k-fila", "kpis", "fila_hoje"], ["k-venc", "kpis", "vencidas"], ["k-nunca", "kpis", "nunca"],
-  ["k-cob", "kpis", "itens_com_nota"], ["k-itens", "kpis", "itens_total"], ["k-cobpct", "kpis", "pct_cobertura", fmtPct],
   ["k-simpend", "sim_kpi", "pendentes"], ["k-simtot", "sim_kpi", "total"], ["k-simres", "sim_kpi", "resolvidos"],
   ["e-nunca", "kpis", "nunca"], ["e-dias", "kpis", "dias_para_zerar"],
 ]) {
@@ -570,11 +599,36 @@ function barraProgresso(el, valor, total, abaixoAlerta) {
   el.style.background = abaixoAlerta && valor < total ? ALERTA : COR();
 }
 dash.draw("aviso-planilha", (el) => {
-  const ruins = ["planilha_horas", "planilha_questoes"].filter((id) => RUIM.includes(dash.data(id).status));
-  el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro): horas, questões e acerto ficam sem dados até ela voltar." : "";
+  const ruins = ["planilha_horas", "planilha_questoes", "edital_alepe"].filter((id) => RUIM.includes(dash.data(id).status));
+  el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro): horas, questões, acerto e cobertura do edital ficam sem dados até ela voltar." : "";
 });
 dash.draw("b-horas", (el) => { const r = dash.data(escolher("semana")); barraProgresso(el, r.status === "ok" && r.data[0] ? r.data[0].horas : null, peRef().META_H, true); });
-dash.draw("b-cob", (el) => { const r = dash.data("kpis"); const k = r.status === "ok" && r.data[0]; barraProgresso(el, k ? k.itens_com_nota : null, k ? k.itens_total : 0, false); });
+// ---------------------------------------------------------------- cobertura do edital: o filtro de cargo redesenha só estes elementos
+const PD_COB = new Map();
+let pdCargo = "agente";
+try { const c = localStorage.getItem("pd-cargo"); if (PD_CARGOS.some(([id]) => id === c)) pdCargo = c; } catch (e) {}
+const PD_COR_SIT = { "Não iniciado": "var(--pd-cinza-escuro)", "Em estudo": "var(--pd-laranja)", "Estudado": "color-mix(in srgb, var(--pd-branco) 55%, var(--pd-carvao))", "Revisado": "var(--pd-branco)" };
+function cobDraw(nome, fn) { dash.draw(nome, (el) => { PD_COB.set(nome, [el, fn]); fn(el); }); }
+function cobRedesenhar() { for (const [el, fn] of PD_COB.values()) fn(el); }
+function cobCargo() { const r = dash.data("cobertura_cargos"); return r.status === "ok" ? r.data.find((d) => d.id === pdCargo) : null; }
+function cobItens() { const r = dash.data("edital_alepe"); return r.status === "ok" ? r.data.filter((d) => d[pdCargo]) : null; }
+
+cobDraw("filtro-cargo", (box) => {
+  box.replaceChildren(...PD_CARGOS.map(([id, nome]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = nome; b.setAttribute("aria-pressed", String(id === pdCargo));
+    b.addEventListener("click", () => { pdCargo = id; try { localStorage.setItem("pd-cargo", id); } catch (e) {} cobRedesenhar(); });
+    return b;
+  }));
+});
+cobDraw("k-cargo", (el) => { el.textContent = (PD_CARGOS.find(([id]) => id === pdCargo) || [])[1] || "—"; });
+cobDraw("k-cob", (el) => {
+  const r = dash.data("cobertura_cargos");
+  if (r.status === "loading") { el.classList.add("dash-skeleton"); return; }
+  el.classList.remove("dash-skeleton");
+  const k = cobCargo(); el.textContent = k && k.pct != null ? k.pct + "%" : "—";
+});
+cobDraw("k-cobsub", (el) => { const k = cobCargo(); el.textContent = k ? `${k.cobertos} de ${k.itens} itens · ${k.em_estudo} em estudo` : "—"; });
+cobDraw("b-cob", (el) => { const k = cobCargo(); barraProgresso(el, k ? k.cobertos : null, k ? k.itens : 0, false); });
 
 // barras por semana com linha de meta
 function barrasSemana(box, dados, campo, meta, fmt, rotulo, aria) {
@@ -635,29 +689,51 @@ dash.draw("acerto-item", (box) => {
     .text((d) => `${d.pct}% · ${d.acertos}/${d.questoes}`);
 });
 
-dash.draw("cobertura", (box) => {
-  const r = dash.data("edital_situacao");
-  if (PD.vazio(box, r, r.status === "ok" && d3.sum(r.data, (d) => d.itens) > 0, "Nenhum item no Guia de MOCS.")) return;
-  const cor = { "sem notas": "var(--pd-cinza-escuro)", "só rascunho": "var(--pd-cinza)", "em andamento": "var(--pd-laranja)", "consolidado": "var(--pd-branco)" };
-  const total = d3.sum(r.data, (d) => d.itens);
+cobDraw("cobertura", (box) => {
+  const r = dash.data("edital_alepe");
+  const itens = cobItens();
+  if (PD.vazio(box, r, !!(itens && itens.length), "Nenhum item marcado para este cargo na aba Edital ALEPE.")) return;
+  const dados = [...PD_SITUACOES].reverse().map((s) => ({ situacao: s, itens: itens.filter((d) => d.situacao === s).length }));
+  const total = itens.length;
   const W = box.clientWidth || 320, H = 22;
   box.replaceChildren();
   const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img")
-    .attr("aria-label", "Itens do edital por situação: " + r.data.map((d) => `${d.situacao} ${d.itens}`).join(", "));
+    .attr("aria-label", "Itens do edital por situação: " + dados.map((d) => `${d.situacao} ${d.itens}`).join(", "));
   const x = d3.scaleLinear().domain([0, total]).range([0, W]);
   let acc = 0;
-  const seg = r.data.filter((d) => d.itens > 0).map((d) => { const o = { ...d, x0: acc }; acc += d.itens; return o; });
+  const seg = dados.filter((d) => d.itens > 0).map((d) => { const o = { ...d, x0: acc }; acc += d.itens; return o; });
   const tip = PD.tip(box);
   svg.append("g").selectAll("rect").data(seg).join("rect").attr("x", (d) => x(d.x0)).attr("width", (d) => Math.max(1, x(d.x0 + d.itens) - x(d.x0) - 2)).attr("height", H).attr("rx", 2)
-    .style("fill", (d) => cor[d.situacao])
-    .on("pointermove", (ev, d) => tip.show(ev, d.situacao, `${d.itens} de ${total} itens · ${d.pct}%`)).on("pointerleave", () => tip.hide());
+    .style("fill", (d) => PD_COR_SIT[d.situacao])
+    .on("pointermove", (ev, d) => tip.show(ev, d.situacao, `${d.itens} de ${total} itens · ${Math.round(100 * d.itens / total)}%`)).on("pointerleave", () => tip.hide());
   const leg = document.createElement("div"); leg.className = "leg";
-  for (const d of r.data) {
-    const s = document.createElement("span"); const sq = document.createElement("span"); sq.className = "sq"; sq.style.background = cor[d.situacao];
+  for (const d of dados) {
+    const s = document.createElement("span"); const sq = document.createElement("span"); sq.className = "sq"; sq.style.background = PD_COR_SIT[d.situacao];
     const b = document.createElement("b"); b.textContent = d.itens;
     s.append(sq, d.situacao + " ", b); leg.append(s);
   }
   box.append(leg);
+});
+
+cobDraw("cobertura-disc", (box) => {
+  const r = dash.data("edital_alepe");
+  const itens = cobItens();
+  if (PD.vazio(box, r, !!(itens && itens.length), "Nenhum item marcado para este cargo.")) return;
+  box.replaceChildren(...d3.groups(itens, (d) => d.disciplina).map(([disc, v]) => {
+    const cob = v.filter((d) => d.situacao === "Estudado" || d.situacao === "Revisado").length;
+    const linha = document.createElement("div"); linha.className = "disc";
+    const nome = document.createElement("span"); nome.className = "nome"; nome.textContent = disc; nome.title = disc;
+    const pilha = document.createElement("div"); pilha.className = "pilha"; pilha.setAttribute("role", "img");
+    pilha.setAttribute("aria-label", `${disc}: ` + PD_SITUACOES.map((s) => `${s} ${v.filter((d) => d.situacao === s).length}`).join(", "));
+    for (const s of ["Revisado", "Estudado", "Em estudo"]) {
+      const n = v.filter((d) => d.situacao === s).length;
+      if (!n) continue;
+      const seg = document.createElement("div"); seg.style.width = (100 * n / v.length) + "%"; seg.style.background = PD_COR_SIT[s]; seg.title = `${s}: ${n}`; pilha.append(seg);
+    }
+    const num = document.createElement("span"); num.className = "num"; num.textContent = `${cob}/${v.length}`;
+    linha.append(nome, pilha, num);
+    return linha;
+  }));
 });
 
 dash.draw("agenda", (box) => {
@@ -684,12 +760,6 @@ dash.draw("fila", (tb) => {
   tb.replaceChildren(...rows.map((r) => { const tr = document.createElement("tr"); PD.celulas(tr, [[r.nota, "trunc"], [r.especial], [fmtDia(r.desde), "n"]]); return tr; }));
 });
 
-dash.draw("proximos", (ol) => {
-  const r = dash.data("proximo");
-  const li = (a, b) => { const e = document.createElement("li"); if (a) { const k = document.createElement("b"); k.textContent = a; e.append(k); } e.append(b); return e; };
-  if (r.status !== "ok") { ol.replaceChildren(li("", r.status === "error" ? "Não foi possível carregar estes dados." : "—")); return; }
-  ol.replaceChildren(...(r.data.length ? r.data.map((d) => li(d.item, d.titulo)) : [li("", "Todos os itens principais já têm nota.")]));
-});
 
 dash.draw("edital", (tb) => {
   const rows = PD.linhas(tb, "edital", 4, "Nenhum item no Guia de MOCS.");
