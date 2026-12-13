@@ -238,7 +238,7 @@ window.dash = (() => {
 
 <script>
 // ---------------------------------------------------------------- metas (aba Metas da planilha; estes números só valem se ela não responder)
-const PE_PADRAO = { META: 80, META_H: 12, LIMITE: 10 };
+const PE_PADRAO = { META: 80, META_H: 25, LIMITE: 10 };
 const planilhaValores = (answer) => {
   if (answer && answer.error) throw new Error(answer.error.message || String(answer.error));
   return (answer && (answer.values || (answer.content && answer.content.values))) || [];
@@ -273,11 +273,11 @@ dash.loader("edital_alepe", {
 
 dash.calc("ref", {
   title: "Metas em uso",
-  description: "As metas da aba Metas da planilha; meta vazia ou inválida usa 12 h, 80% e 10 notas.",
+  description: "As metas da aba Metas da planilha; meta vazia ou inválida usa 25 h, 80% e 10 notas.",
   inputs: ["metas"],
   fn: (metas) => {
     const v = (codigo, padrao) => { const m = metas.find((r) => r.codigo === codigo); return m && m.valor > 0 ? m.valor : padrao; };
-    return [{ META: v("acerto", 80), META_H: v("horas_semana", 12), LIMITE: Math.round(v("revisoes_dia", 10)) }];
+    return [{ META: v("acerto", 80), META_H: v("horas_semana", 25), LIMITE: Math.round(v("revisoes_dia", 10)) }];
   },
 });
 function peRef() { const r = dash.data("ref"); return r.status === "ok" && r.data && r.data[0] ? r.data[0] : PE_PADRAO; }
