@@ -150,9 +150,10 @@ window.dash = (() => {
       <div class="sub">meta de <span data-draw="meta">—</span> · 30 dias: <span data-draw="k-pct30" data-source="desempenho" data-field="pct_30d" data-row="0">—</span></div>
     </div>
     <div class="card kpi" id="kpi-revisoes" data-embeddable>
-      <div class="lab">Revisões para hoje</div>
-      <div class="big" data-draw="k-fila" data-source="kpis" data-field="fila_hoje" data-row="0">—</div>
-      <div class="sub"><span data-draw="k-venc" data-source="kpis" data-field="vencidas" data-row="0">—</span> vencidas · <span data-draw="k-nunca" data-source="kpis" data-field="nunca" data-row="0">—</span> nunca revisadas</div>
+      <div class="lab">Revisões hoje</div>
+      <div class="big"><span data-draw="k-revhoje" data-source="revisoes_kpi" data-field="hoje" data-row="0">—</span> <small>/ <span data-draw="k-revprev" data-source="revisoes_kpi" data-field="previstas" data-row="0">—</span></small></div>
+      <div class="sub">Na semana: <span data-draw="k-revsem" data-source="revisoes_kpi" data-field="semana" data-row="0">—</span> de <span data-draw="k-revsemmeta" data-source="revisoes_kpi" data-field="meta_semana" data-row="0">—</span> · <span data-draw="k-nunca" data-source="kpis" data-field="nunca" data-row="0">—</span> nunca revisadas</div>
+      <div class="barra"><div data-draw="b-rev"></div></div>
     </div>
     <div class="card kpi" id="kpi-edital" data-embeddable>
       <div class="lab">Cobertura do edital · <span data-draw="k-cargo">—</span></div>
@@ -351,6 +352,22 @@ dash.calc("kpis", {
       itens_com_nota: comNota,
       pct_cobertura: edital.length ? Math.round(100 * comNota / edital.length) : null,
     }];
+  },
+});
+
+dash.calc("revisoes_kpi", {
+  title: "Revisões feitas hoje e na semana",
+  description: "Revisões registradas na tabela ## Estudo das daily notes (atividade revisão): hoje, contra a fila prevista para o dia (o menor entre as notas devidas e a meta diária), e de segunda-feira até hoje, contra a meta diária vezes 7.",
+  inputs: ["atividades", "notas", "ref"],
+  fn: (atividades, notas, ref) => {
+    const f = d3.timeFormat("%Y-%m-%d");
+    const hoje = f(new Date()), ini = f(d3.timeMonday.floor(new Date()));
+    const LIMITE = (ref[0] && ref[0].LIMITE) || 10;
+    const revs = atividades.filter((a) => a.atividade === "revisão");
+    const feitasHoje = revs.filter((a) => a.dia === hoje).length;
+    // previstas: as devidas no começo do dia (as de hoje já revisadas saíram da fila e entram de volta aqui), até a meta
+    const devidasAgora = notas.filter((n) => n.proxima_revisao && n.proxima_revisao <= hoje).length;
+    return [{ hoje: feitasHoje, previstas: Math.min(LIMITE, devidasAgora + feitasHoje), semana: revs.filter((a) => a.dia >= ini).length, meta_semana: LIMITE * 7 }];
   },
 });
 
@@ -586,7 +603,8 @@ for (const [nome, fonte, campo, fmt, meta] of [
   ["r-horas", "semana", "horas", fmtH, "META_H"], ["r-q", "semana", "questoes"], ["r-pct", "semana", "pct", fmtPct, "META"], ["r-fila", "kpis", "fila_hoje"],
   ["k-horas", "semana", "horas", fmtH, "META_H"], ["k-q", "semana", "questoes"], ["k-ac", "semana", "acertos"],
   ["k-pct", "semana", "pct", fmtPct, "META"], ["k-pct30", "desempenho", "pct_30d", fmtPct, "META"],
-  ["k-fila", "kpis", "fila_hoje"], ["k-venc", "kpis", "vencidas"], ["k-nunca", "kpis", "nunca"],
+  ["k-fila", "kpis", "fila_hoje"], ["k-nunca", "kpis", "nunca"],
+  ["k-revhoje", "revisoes_kpi", "hoje"], ["k-revprev", "revisoes_kpi", "previstas"], ["k-revsem", "revisoes_kpi", "semana"], ["k-revsemmeta", "revisoes_kpi", "meta_semana"],
   ["k-simpend", "sim_kpi", "pendentes"], ["k-simtot", "sim_kpi", "total"], ["k-simres", "sim_kpi", "resolvidos"],
   ["e-nunca", "kpis", "nunca"], ["e-dias", "kpis", "dias_para_zerar"],
 ]) {
@@ -602,6 +620,7 @@ dash.draw("aviso-planilha", (el) => {
   const ruins = ["planilha_horas", "planilha_questoes", "edital_alepe"].filter((id) => RUIM.includes(dash.data(id).status));
   el.textContent = ruins.length ? "A planilha do Google Sheets não respondeu (falta permissão ou houve erro): horas, questões, acerto e cobertura do edital ficam sem dados até ela voltar." : "";
 });
+dash.draw("b-rev", (el) => { const r = dash.data("revisoes_kpi"); const k = r.status === "ok" && r.data[0]; barraProgresso(el, k ? k.semana : null, k ? k.meta_semana : 0, true); });
 dash.draw("b-horas", (el) => { const r = dash.data(escolher("semana")); barraProgresso(el, r.status === "ok" && r.data[0] ? r.data[0].horas : null, peRef().META_H, true); });
 // ---------------------------------------------------------------- cobertura do edital: o filtro de cargo redesenha só estes elementos
 const PD_COB = new Map();
