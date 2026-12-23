@@ -180,9 +180,9 @@ window.dash = (() => {
       <div class="chart" data-draw="acerto-semana" data-source="acerto_semana"></div>
     </div>
     <div class="card" id="card-assunto" data-embeddable>
-      <h2>Acerto por assunto do edital</h2>
+      <h2>Acerto por disciplina e assunto</h2>
       <p class="nota">Aba Questões da planilha · piores primeiro</p>
-      <div class="chart baixo" data-draw="acerto-item" data-source="acerto_item"></div>
+      <div class="chart baixo" data-draw="acerto-item" data-source="acerto_disciplina acerto_item"></div>
     </div>
     <div class="card" id="card-cobertura" data-embeddable>
       <h2>Cobertura do edital ALEPE</h2>
@@ -292,7 +292,7 @@ dash.calc("placar", {
   title: "Todas as questões com placar",
   description: "Uma linha por lote de questões lançado na aba Questões da planilha (a única fonte de questões e acerto do painel), simulados incluídos.",
   inputs: ["planilha_questoes"],
-  fn: (planilha_questoes) => planilha_questoes.map((p) => ({ dia: p.dia, tema: p.tema.replace(/^\d+(\.\d+)*\.?\s+/, ""), item: (p.tema.match(/^(\d+(?:\.\d+)*)/) || [])[1] || "", fonte: p.fonte, q: +p.feitas, a: +p.acertos || 0 })),
+  fn: (planilha_questoes) => planilha_questoes.map((p) => ({ dia: p.dia, disciplina: (p.disciplina || "Sem disciplina").replace(/^Dir /, "Dir. "), tema: p.tema.replace(/^\d+(\.\d+)*\.?\s+/, ""), item: (p.tema.match(/^(\d+(?:\.\d+)*)/) || [])[1] || "", fonte: p.fonte, q: +p.feitas, a: +p.acertos || 0 })),
 });
 
 dash.calc("horas_dia", {
@@ -412,8 +412,8 @@ dash.calc("proximo", {
 });
 
 calc("acerto_item", {
-  title: "Acerto por assunto do edital",
-  description: "Questões com placar somadas pelo item principal do Guia de MOCS: o código do tema na planilha; senão, o moc-pai das notas de mesmo tema; senão, os números e palavras do tema que batem com o título do item.",
+  title: "Acerto por assunto de cada disciplina",
+  description: "Questões com placar somadas por disciplina e pelo assunto principal (o número antes do primeiro ponto no tema da planilha). Em Dir. Financeiro, o assunto é o item do Guia de MOCS: o código do tema; senão, o moc-pai das notas de mesmo tema; senão, os números e palavras do tema que batem com o título do item.",
   inputs: ["placar", "notas", "edital"],
   fn: (placar, notas, edital) => {
     const topo = edital.filter((r) => +r.nivel === 0);
@@ -428,8 +428,14 @@ calc("acerto_item", {
       porTema.set(n.tema, m);
     }
     const tokItem = topo.map((r) => [r.item, new Set(tok(r.titulo))]);
+    // títulos dos assuntos principais, na numeração da aba Parâmetros da planilha
+    const TITULOS = {
+      "Dir. Administrativo": ["Origem, Conceito e Fontes do Direito Administrativo", "Regime Jurídico Administrativo", "Atos Administrativos", "Poderes e Deveres da Administração", "Organização Administrativa", "Responsabilidade Civil do Estado", "Serviços Públicos", "Controle da Administração", "Domínio Público", "Agentes Públicos", "Improbidade Administrativa", "Processo Administrativo", "Licitações e Contratos Administrativos", "Intervenção do Estado na Propriedade Privada", "Acesso à Informação", "Jurisprudência em Matéria Administrativa"],
+      "Dir. Constitucional": ["Teoria do Direito Constitucional", "Direitos e Garantias Fundamentais", "Organização do Estado", "Organização dos Poderes", "Defesa do Estado e das Instituições Democráticas", "Tributação e Orçamento", "Ordem Econômica e Financeira", "Ordem Social", "Disposições Finais e Transitórias", "Controle de Constitucionalidade", "Jurisprudência em Matéria Constitucional"],
+    };
     const achar = (p) => {
-      if (p.item) return p.item.slice(0, 2);
+      if (p.disciplina !== "Dir. Financeiro") return p.item ? p.item.split(".")[0] : null;
+      if (p.item) return p.item.split(".")[0].padStart(2, "0");
       const m = porTema.get(p.tema);
       if (m) return [...m].sort((a, b) => b[1] - a[1])[0][0];
       const t = tok(p.tema);
@@ -441,10 +447,29 @@ calc("acerto_item", {
       }
       return nota >= 2 ? melhor : null;
     };
-    return d3.rollups(placar.map((p) => ({ ...p, it: achar(p) })), (v) => ({ q: d3.sum(v, (d) => d.q), a: d3.sum(v, (d) => d.a) }), (d) => d.it)
-      .map(([it, s]) => ({ item: it || "—", assunto: it ? (titulo.get(it) || it) : "Sem item do edital", questoes: s.q, acertos: s.a, pct: Math.round(100 * s.a / s.q) }))
-      .sort((x, y) => x.pct - y.pct);
+    const nome = (disc, it, v) => {
+      if (!it) return "Sem assunto identificado";
+      if (disc === "Dir. Financeiro") return titulo.get(it) || "Assunto " + it;
+      const principal = v.find((d) => d.item === it);
+      return (TITULOS[disc] || [])[+it - 1] || (principal ? principal.tema : "Assunto " + it);
+    };
+    return d3.groups(placar.map((p) => ({ ...p, it: achar(p) })), (d) => d.disciplina, (d) => d.it)
+      .flatMap(([disciplina, itens]) => itens.map(([it, v]) => {
+        const q = d3.sum(v, (d) => d.q), a = d3.sum(v, (d) => d.a);
+        return { disciplina, item: it || "—", assunto: nome(disciplina, it, v), questoes: q, acertos: a, pct: Math.round(100 * a / q) };
+      }))
+      .sort((x, y) => d3.ascending(x.disciplina, y.disciplina) || x.pct - y.pct);
   },
+});
+
+dash.calc("acerto_disciplina", {
+  title: "Acerto por disciplina",
+  description: "Todas as questões da planilha somadas por disciplina, da pior para a melhor.",
+  inputs: ["placar"],
+  fn: (placar) => d3.groups(placar, (d) => d.disciplina).map(([disciplina, v]) => {
+    const q = d3.sum(v, (d) => d.q), a = d3.sum(v, (d) => d.a);
+    return { disciplina, questoes: q, acertos: a, pct: Math.round(100 * a / q) };
+  }).sort((x, y) => x.pct - y.pct),
 });
 
 calc("acerto_semana", {
@@ -684,28 +709,34 @@ dash.draw("acerto-semana", (box) => {
 });
 
 dash.draw("acerto-item", (box) => {
-  const r = dadosDe(box, "acerto_item");
-  if (PD.vazio(box, r, r.status === "ok" && r.data.length > 0, "Nenhuma questão com placar registrada ainda.")) return;
-  const dados = r.data, META = peRef().META;
-  const W = box.clientWidth || 320, linha = 26, m = { t: 14, r: 74 };
+  const r = dash.data("acerto_item"), rd = dash.data("acerto_disciplina");
+  if (PD.vazio(box, r, r.status === "ok" && r.data.length > 0 && rd.status === "ok", "Nenhuma questão com placar registrada ainda.")) return;
+  // uma linha de título por disciplina (com o acerto dela), seguida dos seus assuntos
+  const META = peRef().META;
+  const dados = rd.data.flatMap((d) => [{ ...d, titulo: true }, ...r.data.filter((i) => i.disciplina === d.disciplina)]).map((d, i) => ({ ...d, i }));
+  const itens = dados.filter((d) => !d.titulo), rotulo = (d) => d.titulo ? d.disciplina : (d.item !== "—" ? d.item + " " : "") + d.assunto;
+  const valor = (d) => `${d.pct}% · ${d.acertos}/${d.questoes}`;
+  const W = box.clientWidth || 320, linha = 26, m = { t: 14, r: 12 + 6.8 * d3.max(dados, (d) => valor(d).length) };
   box.replaceChildren();
   const H = m.t + dados.length * linha + 2;
-  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Percentual de acerto em cada assunto do edital, comparado com a meta");
+  const svg = d3.select(box).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Percentual de acerto em cada disciplina e em cada assunto dela, comparado com a meta: " + rd.data.map((d) => `${d.disciplina} ${d.pct}%`).join(", "));
   const corta = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
   const maxCh = Math.max(12, Math.floor(W * 0.42 / 6.5));
-  const rot = svg.append("g").selectAll("text").data(dados).join("text").attr("y", (d, i) => m.t + i * linha + linha / 2 + 4)
-    .text((d) => corta((d.item !== "—" ? d.item + " " : "") + d.assunto, maxCh));
+  const y = (d) => m.t + d.i * linha;
+  const rot = svg.append("g").selectAll("text").data(itens).join("text").attr("y", (d) => y(d) + linha / 2 + 4).text((d) => corta(rotulo(d), maxCh));
   const l = Math.min((d3.max(rot.nodes(), (n) => n.getComputedTextLength()) || 100) + 8, W * 0.5);
   rot.attr("x", l - 6).attr("text-anchor", "end");
   const x = d3.scaleLinear().domain([0, 100]).range([l, W - m.r]);
   const tip = PD.tip(box);
-  svg.append("g").selectAll("rect").data(dados).join("rect").attr("x", l).attr("y", (d, i) => m.t + i * linha + 6).attr("height", linha - 12).attr("rx", 2)
+  // a linha da meta para em cada título de disciplina, para não cortar o nome
+  svg.append("g").selectAll("line").data(itens).join("line").attr("x1", x(META)).attr("x2", x(META)).attr("y1", y).attr("y2", (d) => y(d) + linha).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("g").selectAll("rect").data(itens).join("rect").attr("x", l).attr("y", (d) => y(d) + 6).attr("height", linha - 12).attr("rx", 2)
     .attr("width", (d) => Math.max(1, x(d.pct) - l)).style("fill", (d) => d.pct < META ? ALERTA : COR())
-    .on("pointermove", (ev, d) => tip.show(ev, (d.item !== "—" ? d.item + " " : "") + d.assunto, `${d.acertos} de ${d.questoes} questões · ${d.pct}%`)).on("pointerleave", () => tip.hide());
-  svg.append("line").attr("x1", x(META)).attr("x2", x(META)).attr("y1", m.t - 4).attr("y2", H).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+    .on("pointermove", (ev, d) => tip.show(ev, rotulo(d), `${d.acertos} de ${d.questoes} questões · ${d.pct}%`)).on("pointerleave", () => tip.hide());
   svg.append("text").attr("x", x(META)).attr("y", m.t - 5).attr("text-anchor", "middle").text(`meta ${META}%`);
-  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val").attr("x", W - m.r + 6).attr("y", (d, i) => m.t + i * linha + linha / 2 + 4)
-    .text((d) => `${d.pct}% · ${d.acertos}/${d.questoes}`);
+  svg.append("g").selectAll("text").data(dados.filter((d) => d.titulo)).join("text").attr("class", "val").attr("x", 0).attr("y", (d) => y(d) + linha / 2 + 4).text(rotulo);
+  svg.append("g").selectAll("text").data(dados).join("text").attr("class", "val").attr("x", W - m.r + 6).attr("y", (d) => y(d) + linha / 2 + 4)
+    .style("fill", (d) => d.titulo && d.pct < META ? ALERTA : null).text(valor);
 });
 
 cobDraw("cobertura", (box) => {
